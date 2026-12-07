@@ -148,7 +148,7 @@ function createChatRouter(storage) {
             const managerRow = await storage.addChatMessage({
               sessionId: session.id,
               sender: 'manager',
-              managerName: 'Александр (Demo)',
+              managerName: 'Александр',
               text: replyText,
             });
             sseHub.pushMessage(String(sessionToken), formatClientMsg(managerRow));

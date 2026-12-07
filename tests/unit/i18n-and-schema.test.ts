@@ -19,6 +19,7 @@ describe('i18n dictionaries and URL helpers', () => {
       expect(serialized).not.toContain('Р§Р');
       expect(serialized).not.toContain('РџР');
       expect(serialized).not.toMatch(/рубл|₽|\bRUB\b/i);
+      expect(serialized).not.toMatch(/\bCRM\b|ЦРМ|\.ics|Экосистема|Ecosystem|ეკოსისტემა|\(Demo\)|\bB2B\b/i);
     }
   });
 

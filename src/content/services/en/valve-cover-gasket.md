@@ -20,6 +20,6 @@ faq: [{"q":"How long does valve cover gasket replacement take?","a":"Typical wor
 
 In Batumi, reliable mechanical work means fixing the actual root cause—never replacing healthy parts. Before starting, we send a short video or photo from the lift via WhatsApp for your approval.
 
-### Live CRM Pricing & VIN Parts Matching
+### Transparent Pricing & VIN Parts Matching
 
-Prices shown below are synced directly from our CRM at build time. Send your VIN if you need parts sourced for your appointment.
+Current labor rates are listed below. Send your VIN if you need parts sourced for your appointment.

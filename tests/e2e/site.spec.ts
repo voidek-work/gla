@@ -161,7 +161,7 @@ test.describe('CRO Interactive Flows & Widgets', () => {
     await expect(dialog).toBeVisible();
 
     // Step 1: Service & Date/Time slots load directly
-    await expect(dialog.locator('text=Загружаем свободные окна')).toHaveCount(0);
+    await expect(dialog.locator('text=Загружаем свободное время')).toHaveCount(0);
     await dialog.locator('button', { hasText: 'Далее' }).click();
 
     // Step 2: Vehicle & Contact info on one screen

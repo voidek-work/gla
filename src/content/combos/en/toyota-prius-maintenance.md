@@ -11,7 +11,7 @@ lead: "Complete hybrid care: 0W-20 oil, ATF WS transaxle fluid, and engine + inv
 highlights: ["Engine oil from 40 ₾","OEM ATF WS fluid","Throttle clean & relearn"]
 symptoms: ["Over 7–8k km since last oil change","Rough ICE engine transition","Higher fuel consumption or rough idle"]
 crmPriceIds: ["oil_change_engine","atf_change_partial","spark_plugs_4cyl","throttle_body_cleaning"]
-faq: [{"q":"How much does toyota prius scheduled maintenance in batumi cost?","a":"Live labor prices synced from our CRM are listed below. We confirm the final quote including VIN-matched parts before starting."},{"q":"Is there a warranty on this job?","a":"Yes, up to 6 months warranty on labor and installed parts, with WhatsApp photo/video reports."},{"q":"Should I book an appointment in advance?","a":"Yes, we schedule by appointment (Mon–Fri 10:00–19:00) so a hydraulic lift is reserved for your arrival."}]
+faq: [{"q":"How much does toyota prius scheduled maintenance in batumi cost?","a":"Current labor rates are listed in the price table below. We confirm the final quote including VIN-matched parts before starting."},{"q":"Is there a warranty on this job?","a":"Yes, up to 6 months warranty on labor and installed parts, with WhatsApp photo/video reports."},{"q":"Should I book an appointment in advance?","a":"Yes, we schedule by appointment (Mon–Fri 10:00–19:00) so a hydraulic lift is reserved for your arrival."}]
 ---
 
 ## Specialized Care for Toyota Prius

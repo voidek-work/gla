@@ -68,6 +68,8 @@ describe('Stage 2 SEO Markdown collections integrity', () => {
 
       expect(entry.raw).not.toMatch(/рубл|₽|\bRUB\b/i);
       expect(entry.raw).not.toContain('\uFFFD');
+      const strippedRaw = entry.raw.replace(/^crmPriceIds:.*$/gm, '');
+      expect(strippedRaw).not.toMatch(/\bCRM\b|ЦРМ|at build time|\(Demo\)|\bB2B\b/i);
 
       for (const pid of crmPriceIds as string[]) {
         expect(validIds.has(pid), entry.file + ' references unknown crmPriceId: ' + pid).toBe(true);

@@ -57,7 +57,7 @@ function buildBrandFile(brand, lang) {
         '\n\n' +
         'Для ' +
         modelsText +
-        ' мы используем динамометрический инструмент, 20-тонный пресс для сайлентблоков и профильные сканеры. Точные цены на работы подтягиваются из нашей CRM прямо в таблицу ниже.',
+        ' мы используем динамометрический инструмент, 20-тонный пресс для сайлентблоков и профильные сканеры. Ориентировочные цены на основные работы приведены в таблице ниже.',
     },
     ka: {
       title: brand.name + ' შეკეთება და დიაგნოსტიკა ბათუმში — ფასები | Georgia Like Auto',
@@ -303,8 +303,8 @@ function buildServiceFile(svc, lang) {
         name +
         ' в автосервисе Georgia Like Auto\n\n' +
         'В Батуми важно делать обслуживание вовремя и без лишней замены исправных деталей. Перед началом работ мы показываем состояние узла вживую или отправляем короткий видеоотчёт в WhatsApp.\n\n' +
-        '### Прозрачная смета и подбор запчастей\n\n' +
-        'Актуальная стоимость услуги подгружается напрямую из нашей CRM. При заказе запчастей по VIN через нас все детали приезжают точно к времени вашей записи.',
+        '### Прозрачные цены и подбор запчастей\n\n' +
+        'Актуальная стоимость работ указана в таблице ниже. При заказе запчастей по VIN через нас все детали приезжают точно к времени вашей записи.',
     },
     ka: {
       title: name + ' ბათუმში — ფასი და ჩაწერა | Georgia Like Auto',
@@ -321,7 +321,7 @@ function buildServiceFile(svc, lang) {
         ' Georgia Like Auto-ში\n\n' +
         'სამუშაოს დაწყებამდე ოსტატი გაჩვენებთ დაზიანებულ კვანძს ამწეზე ან გიგზავნით ვიდეოანგარიშს WhatsApp-ში. ჩვენ არ ვცვლით გამართულ დეტალებს.\n\n' +
         '### ზუსტი ფასები და ნაწილები VIN-ით\n\n' +
-        'ფასები იტვირთება ჩვენი CRM სისტემიდან და ყოველთვის აქტუალურია.',
+        'სამუშაოების აქტუალური ფასები მოცემულია ქვემოთ მოცემულ ცხრილში.',
     },
     en: {
       title: name + ' in Batumi — Prices & Booking | Georgia Like Auto',
@@ -337,8 +337,8 @@ function buildServiceFile(svc, lang) {
         name +
         ' at Georgia Like Auto\n\n' +
         'In Batumi, reliable mechanical work means fixing the actual root cause—never replacing healthy parts. Before starting, we send a short video or photo from the lift via WhatsApp for your approval.\n\n' +
-        '### Live CRM Pricing & VIN Parts Matching\n\n' +
-        'Prices shown below are synced directly from our CRM at build time. Send your VIN if you need parts sourced for your appointment.',
+        '### Transparent Pricing & VIN Parts Matching\n\n' +
+        'Current labor rates are listed below. Send your VIN if you need parts sourced for your appointment.',
     },
   };
 
@@ -367,17 +367,17 @@ function buildServiceFile(svc, lang) {
 function buildComboFile(combo, lang) {
   const faqMap = {
     ru: [
-      { q: 'Сколько стоит услуга «' + combo.h1.ru + '»?', a: 'Актуальные расценки приведены в блоке прайса ниже — цифры подтягиваются напрямую из нашей CRM. Точную смету с учётом запчастей по VIN скажем до начала работ.' },
+      { q: 'Сколько стоит услуга «' + combo.h1.ru + '»?', a: 'Актуальные расценки на работы приведены в блоке прайса ниже. Точную смету с учётом запчастей по VIN скажем до начала работ.' },
       { q: 'Какая гарантия даётся на ремонт?', a: 'Гарантия на выполненные работы составляет до 6 месяцев, а все этапы фиксируются на фото/видео в WhatsApp.' },
       { q: 'Нужна ли предварительная запись?', a: 'Да, мы работаем по записи (пн–пт 10:00–19:00), чтобы ваш автомобиль сразу заехал на свободный подъёмник без ожидания.' },
     ],
     ka: [
-      { q: 'რა ღირს ' + combo.h1.ka + '?', a: 'აქტუალური ფასები მოცემულია ქვემოთ CRM-ის ცხრილში. ზუსტ ხარჯთაღრიცხვას ნაწილებთან ერთად წინასწარ შევათანხმებთ.' },
+      { q: 'რა ღირს ' + combo.h1.ka + '?', a: 'აქტუალური ფასები მოცემულია ქვემოთ ფასების ცხრილში. ზუსტ ხარჯთაღრიცხვას ნაწილებთან ერთად წინასწარ შევათანხმებთ.' },
       { q: 'რა გარანტია მოქმედებს?', a: 'სამუშაოებზე მოქმედებს 6 თვემდე გარანტია და გიგზავნით ფოტო/ვიდეოანგარიშს WhatsApp-ში.' },
       { q: 'საჭიროა თუ არა წინასწარი ჩაწერა?', a: 'დიახ, ვმუშაობთ ჩაწერით (ორშ–პარ 10:00–19:00), რათა ლოდინის გარეშე შემოხვიდეთ ბოქსში.' },
     ],
     en: [
-      { q: 'How much does ' + combo.h1.en.toLowerCase() + ' cost?', a: 'Live labor prices synced from our CRM are listed below. We confirm the final quote including VIN-matched parts before starting.' },
+      { q: 'How much does ' + combo.h1.en.toLowerCase() + ' cost?', a: 'Current labor rates are listed in the price table below. We confirm the final quote including VIN-matched parts before starting.' },
       { q: 'Is there a warranty on this job?', a: 'Yes, up to 6 months warranty on labor and installed parts, with WhatsApp photo/video reports.' },
       { q: 'Should I book an appointment in advance?', a: 'Yes, we schedule by appointment (Mon–Fri 10:00–19:00) so a hydraulic lift is reserved for your arrival.' },
     ],

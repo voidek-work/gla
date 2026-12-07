@@ -70,7 +70,7 @@ export const en = {
   calculator: {
     eyebrow: 'Transparent Estimate',
     title: 'Maintenance & Repair Calculator',
-    subtitle: 'Select the services you need — see an instant GEL estimate synced with our live CRM price list.',
+    subtitle: 'Select the services you need — see an instant GEL estimate.',
     hourlyNote: 'Standard labor rate: 50 ₾/hour. Final price depends on vehicle layout and access.',
     selectedCount: 'Selected items:',
     totalLabel: 'Estimated total:',
@@ -90,7 +90,7 @@ export const en = {
     },
   },
   vinParts: {
-    eyebrow: 'Georgia Like Auto Ecosystem',
+    eyebrow: 'Exact-Fit Spare Parts',
     title: 'Exact Spare Parts Matching by VIN — Zero Guesswork',
     subtitle: 'We verify part numbers via OEM catalogs, source genuine or trusted aftermarket parts, and have them ready in our bay for your appointment.',
     bullets: [
@@ -187,7 +187,8 @@ export const en = {
     ],
   },
   fleet: {
-    title: 'B2B Fleet, Rental & Transfer Vehicle Maintenance in Batumi',
+    badge: 'For Fleets & Rentals',
+    title: 'Fleet, Rental & Transfer Vehicle Maintenance in Batumi',
     desc: 'Priority lift scheduling to minimize downtime, corporate invoicing, and volume discounts for fleets.',
     cta: 'Request Fleet Terms',
   },
@@ -224,7 +225,7 @@ export const en = {
     vinPlaceholder: '17-character VIN',
     commentLabel: 'Describe symptoms or requested work',
     commentPlaceholder: 'e.g., knocking noise from front right on bumps',
-    slotsLoading: 'Loading available slots from CRM…',
+    slotsLoading: 'Loading available time slots…',
     slotsFallbackNote: 'Choose a preferred day and time window — our advisor will confirm exact time in WhatsApp:',
     intervals: ['Morning (10:00–13:00)', 'Afternoon (13:00–16:00)', 'Evening (16:00–19:00)'],
     nameLabel: 'Your Name',
@@ -238,7 +239,7 @@ export const en = {
     successTitle: 'Booking Confirmed!',
     successText: 'Reference number:',
     successSub: 'Our service advisor will message you on WhatsApp to confirm details.',
-    addCalendarBtn: 'Add to Calendar (.ics)',
+    addCalendarBtn: 'Add to Calendar',
     routeBtn: 'Get Directions',
     closeBtn: 'Close',
     errRequired: 'Please enter your name and a valid phone number.',
@@ -275,7 +276,7 @@ export const en = {
   seoPages: {
     popularModelsTitle: 'Popular Models in Batumi',
     commonIssuesTitle: 'Common Issues & Local Specifics',
-    pricesTitle: 'Live Prices Synced From CRM',
+    pricesTitle: 'Service Prices',
     pricesNote: 'Chassis diagnostics are credited as 0 ₾ when you repair with us. Exact estimate approved upfront.',
     symptomsTitle: 'Warning Symptoms',
     risksTitle: 'Risks of Delaying Repair',
