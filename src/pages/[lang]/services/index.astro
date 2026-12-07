@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import VinPartsBanner from '../../../components/sections/VinPartsBanner.astro';
+import { formatPrice, getBuildData } from '../../../lib/crm-build';
+import { SERVICE_CLUSTERS } from '../../../lib/data';
+import { getDict, getLocalizedPath, isSupportedLang, SUPPORTED_LANGS } from '../../../lib/i18n';
+import { buildBreadcrumbSchema } from '../../../lib/schema';
+import type { Lang } from '../../../lib/types';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang: Lang = isSupportedLang(Astro.params.lang) ? Astro.params.lang : 'ru';
+const t = getDict(lang);
+const { settings, prices } = await getBuildData();
+
+const breadcrumbs = buildBreadcrumbSchema([
+  { name: 'Georgia Like Auto', url: 'https://sto-batumi.ge' + getLocalizedPath(lang) },
+  { name: t.nav.services, url: 'https://sto-batumi.ge' + getLocalizedPath(lang, 'services') },
+]);
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.seo.servicesTitle}
+  description={t.seo.servicesDesc}
+  subPath="services"
+  settings={settings}
+  prices={prices}
+  extraSchema={[breadcrumbs]}
+>
+  <section class="section section-dark" style="padding: 56px 0;">
+    <div class="container">
+      <div class="breadcrumbs">
+        <a href={getLocalizedPath(lang)}>Georgia Like Auto</a>
+        <span>/</span>
+        <span>{t.nav.services}</span>
+      </div>
+      <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.8rem); color: #fff;">{t.servicesSection.title}</h1>
+      <p style="max-width: 720px; color: #d0d5df; margin: 0 0 22px;">{t.servicesSection.subtitle}</p>
+      <button type="button" class="btn btn-primary" data-open-booking="services-hub">
+        {t.hero.ctaBook}
+      </button>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container">
+      <div class="grid-2" style="gap: 24px;">
+        {
+          SERVICE_CLUSTERS.map((cluster) => {
+            const clusterItems = prices.items.filter((i) => i.category === cluster.id);
+            return (
+              <div class="card-light">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                  <div class="service-card-icon" style="margin-bottom: 0;">
+                    <img src={cluster.icon} alt="" loading="lazy" />
+                  </div>
+                  <div>
+                    <h2 style="font-size: 1.25rem; margin: 0;">{cluster.title[lang]}</h2>
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">{cluster.examples[lang]}</span>
+                  </div>
+                </div>
+                <p style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 16px;">
+                  {cluster.description[lang]}
+                </p>
+
+                <div style="margin-bottom: 16px;">
+                  {clusterItems.map((item) => (
+                    <div class="price-table-row">
+                      <span>{item.name[lang]}</span>
+                      <b>{formatPrice(item, lang)}</b>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  class="btn btn-outline-dark btn-sm"
+                  data-open-booking="services-hub-card"
+                  data-booking-detail={JSON.stringify({
+                    serviceIds: clusterItems.slice(0, 1).map((i) => i.id),
+                  })}
+                >
+                  {t.nav.bookBtn}
+                </button>
+              </div>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+
+  <VinPartsBanner lang={lang} settings={settings} />
+</BaseLayout>

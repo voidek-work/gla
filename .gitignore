@@ -1,6 +1,11 @@
 /node_modules/
 /.parcel-cache/
+/.astro/
 /dist/
 /temp/
 /i18n/
 /.gemini/
+.env
+/test-results/
+/playwright-report/
+/blob-report/

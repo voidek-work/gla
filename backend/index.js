@@ -8,198 +8,259 @@ const { Pool } = require('pg');
 const bodyParser = require('body-parser');
 const cookieParser = require('cookie-parser');
 const session = require('express-session');
-const multer = require('multer'); // Import multer
-const path = require('path'); // Import path module
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+
+const { createStorage } = require('./services/storage');
+const { createBookingRouter } = require('./routes/booking');
+const { createChatRouter } = require('./routes/chat');
+const { createWebhooksRouter } = require('./routes/webhooks');
 
 // --- App & Middleware Setup ---
 const app = express();
 const port = process.env.PORT || 3000;
 
+fs.mkdirSync(path.join(__dirname, 'public', 'uploads', 'chat'), { recursive: true });
+
 app.set('view engine', 'ejs');
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
+
+// CORS for local Astro dev server and configured origins
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  const allowed = (process.env.ALLOWED_ORIGINS || 'http://localhost:4321,https://sto-batumi.ge')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (origin && (allowed.includes(origin) || process.env.NODE_ENV !== 'production')) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-CRM-Signature');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+  return next();
+});
+
+app.use(
+  express.json({
+    limit: '2mb',
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.use(session({
+app.use(
+  session({
     secret: process.env.SESSION_SECRET || 'default-secret',
     resave: false,
     saveUninitialized: true,
-    cookie: { maxAge: 60 * 60 * 1000 } // 1 hour
-}));
+    cookie: { maxAge: 60 * 60 * 1000 },
+  })
+);
 
-app.set('trust proxy', 1); // Trust the Nginx proxy
+app.set('trust proxy', 1);
 
-
-// --- Multer Setup for File Uploads ---
+// --- Multer Setup for Promotion File Uploads ---
 const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, 'public/uploads/'); // Files will be stored in public/uploads/
-    },
-    filename: function (req, file, cb) {
-        cb(null, file.fieldname + '-' + Date.now() + path.extname(file.originalname));
-    }
+  destination: function (req, file, cb) {
+    cb(null, 'public/uploads/');
+  },
+  filename: function (req, file, cb) {
+    cb(null, file.fieldname + '-' + Date.now() + path.extname(file.originalname));
+  },
 });
 
 const fileFilter = (req, file, cb) => {
-    // Allow only SVG and PNG files
-    if (file.mimetype === 'image/svg+xml' || file.mimetype === 'image/png') {
-        cb(null, true);
-    } else {
-        cb(new Error('Only SVG and PNG files are allowed!'), false);
-    }
+  if (file.mimetype === 'image/svg+xml' || file.mimetype === 'image/png') {
+    cb(null, true);
+  } else {
+    cb(new Error('Only SVG and PNG files are allowed!'), false);
+  }
 };
 
 const upload = multer({ storage: storage, fileFilter: fileFilter });
 
 // --- Database Connection ---
 const pool = new Pool({
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_DATABASE,
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_DATABASE,
+  connectionTimeoutMillis: 2000,
 });
+
+const appStorage = createStorage(pool);
 
 // --- Authentication Middleware ---
 const checkAuth = (req, res, next) => {
-    if (req.session.isAuthenticated) {
-        return next();
-    }
-    res.redirect('/login');
+  if (req.session.isAuthenticated) {
+    return next();
+  }
+  res.redirect('/login');
 };
 
 // --- PUBLIC API ROUTES ---
 
+const MOCK_PROMOTIONS = [
+  {
+    id: 1,
+    title_ru: 'Скидка 10% на обслуживание системы охлаждения',
+    description_ru: 'Термостаты, помпы, радиаторы и антифриз. Запишитесь онлайн!',
+    title_en: '10% Off Cooling System Service',
+    description_en: 'Thermostats, water pumps, radiators, and coolant.',
+    title_ka: '10% ფასდაკლება გაგრილების სისტემაზე',
+    description_ka: 'თერმოსტატები, პომპები, რადიატორები და ანტიფრიზი.',
+    image_src: '/img/icons/radiator.svg',
+    is_active: true,
+  },
+];
+
 // Get all active promotions
 app.get('/api/promotions', async (req, res) => {
-    try {
-        const { rows } = await pool.query('SELECT * FROM promotions WHERE is_active = true ORDER BY created_at DESC');
-        res.json(rows);
-    } catch (err) {
-        console.error('Error fetching promotions:', err);
-        res.status(500).json({ error: 'Internal Server Error' });
+  if (process.env.CRM_MOCK === 'true' && process.env.USE_PG_IN_MOCK !== 'true') {
+    return res.json(MOCK_PROMOTIONS);
+  }
+  try {
+    const { rows } = await pool.query('SELECT * FROM promotions WHERE is_active = true ORDER BY created_at DESC');
+    res.json(rows);
+  } catch (err) {
+    if (process.env.CRM_MOCK === 'true') {
+      return res.json(MOCK_PROMOTIONS);
     }
+    console.error('Error fetching promotions:', err);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
 });
 
+// Booking, Hybrid WhatsApp Chat, and CRM Webhooks
+app.use('/api/booking', createBookingRouter(appStorage));
+app.use('/api/chat', createChatRouter(appStorage));
+app.use('/api/webhooks/crm', createWebhooksRouter(appStorage));
 
 // --- ADMIN PANEL ROUTES ---
 
 // Login page
 app.get('/login', (req, res) => {
-    res.render('login', { error: null });
+  res.render('login', { error: null });
 });
 
 // Handle login
 app.post('/login', (req, res) => {
-    const { username, password } = req.body;
-    if (username === process.env.ADMIN_USERNAME && password === process.env.ADMIN_PASSWORD) {
-        req.session.isAuthenticated = true;
-        res.redirect('/admin');
-    } else {
-        res.render('login', { error: 'Invalid username or password' });
-    }
+  const { username, password } = req.body;
+  if (username === process.env.ADMIN_USERNAME && password === process.env.ADMIN_PASSWORD) {
+    req.session.isAuthenticated = true;
+    res.redirect('/admin');
+  } else {
+    res.render('login', { error: 'Invalid username or password' });
+  }
 });
 
 // Handle logout
 app.get('/logout', (req, res) => {
-    req.session.destroy(err => {
-        if (err) {
-            return res.redirect('/admin');
-        }
-        res.clearCookie('connect.sid');
-        res.redirect('/login');
-    });
+  req.session.destroy((err) => {
+    if (err) {
+      return res.redirect('/admin');
+    }
+    res.clearCookie('connect.sid');
+    res.redirect('/login');
+  });
 });
 
 // Admin dashboard - list all promotions
 app.get('/admin', checkAuth, async (req, res) => {
-    try {
-        const { rows } = await pool.query('SELECT * FROM promotions ORDER BY id DESC');
-        res.render('admin', { promotions: rows });
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error fetching promotions');
-    }
+  try {
+    const { rows } = await pool.query('SELECT * FROM promotions ORDER BY id DESC');
+    res.render('admin', { promotions: rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Error fetching promotions');
+  }
 });
 
 // Add new promotion
 app.post('/admin/add', checkAuth, upload.single('image'), async (req, res) => {
-    const { title_ru, description_ru, title_en, description_en, title_ka, description_ka } = req.body;
-    let image_src = req.body.image_src_url; // Use this for URL if no file uploaded
+  const { title_ru, description_ru, title_en, description_en, title_ka, description_ka } = req.body;
+  let image_src = req.body.image_src_url;
 
-    if (req.file) {
-        image_src = '/uploads/' + req.file.filename; // Path to the uploaded file
-    }
+  if (req.file) {
+    image_src = '/uploads/' + req.file.filename;
+  }
 
-    try {
-        await pool.query(
-            'INSERT INTO promotions (title_ru, description_ru, title_en, description_en, title_ka, description_ka, image_src) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-            [title_ru, description_ru, title_en, description_en, title_ka, description_ka, image_src]
-        );
-        res.redirect('/admin');
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error adding promotion');
-    }
+  try {
+    await pool.query(
+      'INSERT INTO promotions (title_ru, description_ru, title_en, description_en, title_ka, description_ka, image_src) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+      [title_ru, description_ru, title_en, description_en, title_ka, description_ka, image_src]
+    );
+    res.redirect('/admin');
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Error adding promotion');
+  }
 });
 
 // Show edit form
 app.get('/admin/edit/:id', checkAuth, async (req, res) => {
-    try {
-        const { rows } = await pool.query('SELECT * FROM promotions WHERE id = $1', [req.params.id]);
-        if (rows.length > 0) {
-            res.render('edit', { promotion: rows[0] });
-        } else {
-            res.status(404).send('Promotion not found');
-        }
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error fetching promotion');
+  try {
+    const { rows } = await pool.query('SELECT * FROM promotions WHERE id = $1', [req.params.id]);
+    if (rows.length > 0) {
+      res.render('edit', { promotion: rows[0] });
+    } else {
+      res.status(404).send('Promotion not found');
     }
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Error fetching promotion');
+  }
 });
 
 // Update promotion
 app.post('/admin/update/:id', checkAuth, upload.single('image'), async (req, res) => {
-    const { id } = req.params;
-    const { title_ru, description_ru, title_en, description_en, title_ka, description_ka, is_active } = req.body;
-    let image_src = req.body.image_src_url_existing; // Existing URL if no new file uploaded
+  const { id } = req.params;
+  const { title_ru, description_ru, title_en, description_en, title_ka, description_ka, is_active } = req.body;
+  let image_src = req.body.image_src_url_existing;
 
-    if (req.file) {
-        image_src = '/uploads/' + req.file.filename; // New uploaded file
-    } else if (req.body.image_src_url_new) {
-        image_src = req.body.image_src_url_new; // New URL provided
-    }
+  if (req.file) {
+    image_src = '/uploads/' + req.file.filename;
+  } else if (req.body.image_src_url_new) {
+    image_src = req.body.image_src_url_new;
+  }
 
-    // Convert checkbox value to boolean
-    const isActiveBool = is_active === 'on';
-    try {
-        await pool.query(
-            'UPDATE promotions SET title_ru = $1, description_ru = $2, title_en = $3, description_en = $4, title_ka = $5, description_ka = $6, image_src = $7, is_active = $8 WHERE id = $9',
-            [title_ru, description_ru, title_en, description_en, title_ka, description_ka, image_src, isActiveBool, id]
-        );
-        res.redirect('/admin');
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error updating promotion');
-    }
+  const isActiveBool = is_active === 'on';
+  try {
+    await pool.query(
+      'UPDATE promotions SET title_ru = $1, description_ru = $2, title_en = $3, description_en = $4, title_ka = $5, description_ka = $6, image_src = $7, is_active = $8 WHERE id = $9',
+      [title_ru, description_ru, title_en, description_en, title_ka, description_ka, image_src, isActiveBool, id]
+    );
+    res.redirect('/admin');
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Error updating promotion');
+  }
 });
 
 // Delete promotion
 app.post('/admin/delete/:id', checkAuth, async (req, res) => {
-    try {
-        console.log('Attempting to delete promotion with ID:', req.params.id);
-        const result = await pool.query('DELETE FROM promotions WHERE id = $1', [req.params.id]);
-        console.log('Rows affected by DELETE:', result.rowCount);
-        res.redirect('/admin');
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Error deleting promotion');
-    }
+  try {
+    const result = await pool.query('DELETE FROM promotions WHERE id = $1', [req.params.id]);
+    console.log('Rows affected by DELETE:', result.rowCount);
+    res.redirect('/admin');
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Error deleting promotion');
+  }
 });
-
 
 // --- Server Start ---
 app.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}`);
-    console.log(`Admin panel: http://localhost:${port}/admin`);
-    console.log(`Public API: http://localhost:${port}/api/promotions`);
+  console.log('Server running on http://localhost:' + port + ' (CRM_MOCK=' + (process.env.CRM_MOCK === 'true') + ')');
+  console.log('Admin panel: http://localhost:' + port + '/admin');
+  console.log('Public API: http://localhost:' + port + '/api/promotions');
 });

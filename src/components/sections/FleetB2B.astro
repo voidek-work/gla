@@ -1,0 +1,37 @@
+---
+import { getDict } from '../../lib/i18n';
+import type { Lang } from '../../lib/types';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang);
+const fleetPreset =
+  lang === 'ka'
+    ? 'გამარჯობა! გვაინტერესებს ავტოპარკის კორპორატიული მომსახურება.'
+    : lang === 'en'
+      ? 'Hello! We are interested in B2B fleet maintenance terms.'
+      : 'Здравствуйте! Интересуют условия корпоративного обслуживания автопарка.';
+---
+
+<section class="section section-muted" style="padding: 40px 0;">
+  <div class="container">
+    <div class="card-light" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;">
+      <div style="max-width: 720px;">
+        <span class="price-tag" style="margin-top: 0; margin-bottom: 8px;">B2B · Fleet</span>
+        <h3 style="font-size: 1.35rem; margin-bottom: 6px;">{t.fleet.title}</h3>
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.95rem;">{t.fleet.desc}</p>
+      </div>
+      <button
+        type="button"
+        class="btn btn-outline-dark"
+        data-open-chat="fleet-b2b"
+        data-chat-prefill={fleetPreset}
+      >
+        {t.fleet.cta}
+      </button>
+    </div>
+  </div>
+</section>

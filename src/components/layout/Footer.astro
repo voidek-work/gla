@@ -1,0 +1,71 @@
+---
+import { getDict, getLocalizedPath } from '../../lib/i18n';
+import type { Lang, SiteSettings } from '../../lib/types';
+
+interface Props {
+  lang: Lang;
+  settings: SiteSettings;
+}
+
+const { lang, settings } = Astro.props;
+const t = getDict(lang);
+const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <img src="/img/logo.svg" alt="Georgia Like Auto" width="150" height="42" style="margin-bottom: 14px;" />
+        <p style="font-size: 0.9rem; max-width: 300px; margin: 0 0 14px;">{t.footer.tagline}</p>
+        <p style="font-size: 0.85rem; margin: 0;">{settings.workingHours.label[lang]}</p>
+      </div>
+
+      <div class="footer-col">
+        <h4>{t.footer.servicesCol}</h4>
+        <ul>
+          <li><a href={getLocalizedPath(lang, 'services')}>{t.nav.services}</a></li>
+          <li><a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a></li>
+          <li><a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a></li>
+          <li><a href={getLocalizedPath(lang) + '#symptoms'}>{t.symptoms.title}</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>{t.footer.brandsCol}</h4>
+        <ul>
+          <li><a href={getLocalizedPath(lang, 'brands')}>Toyota · Lexus · Subaru</a></li>
+          <li><a href={getLocalizedPath(lang, 'brands')}>VW · Audi · Skoda · BMW</a></li>
+          <li><a href={getLocalizedPath(lang, 'brands')}>Hyundai · Kia · Ford</a></li>
+          <li><a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin} ↗</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>{t.footer.contactsCol}</h4>
+        <ul>
+          <li><a href={'tel:' + cleanPhone}>{settings.phone}</a></li>
+          <li>
+            <a href="https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA" target="_blank" rel="noopener noreferrer">
+              {settings.address}
+            </a>
+          </li>
+          <li>
+            <a href={'https://wa.me/' + settings.whatsappNumber} target="_blank" rel="noopener noreferrer">
+              WhatsApp
+            </a>
+            {' · '}
+            <a href="https://t.me/georgia_like_auto_batumi" target="_blank" rel="noopener noreferrer">Telegram</a>
+            {' · '}
+            <a href="https://www.instagram.com/sto_batumi/" target="_blank" rel="noopener noreferrer">Instagram</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px; font-size: 0.85rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;">
+      <span>{t.footer.copyright}</span>
+      <span>{settings.address}</span>
+    </div>
+  </div>
+</footer>

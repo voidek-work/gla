@@ -1,0 +1,86 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import VinPartsBanner from '../../../components/sections/VinPartsBanner.astro';
+import { getBuildData } from '../../../lib/crm-build';
+import { BRANDS_LIST } from '../../../lib/data';
+import { getDict, getLocalizedPath, isSupportedLang, SUPPORTED_LANGS } from '../../../lib/i18n';
+import { buildBreadcrumbSchema } from '../../../lib/schema';
+import type { BrandItem, Lang } from '../../../lib/types';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang: Lang = isSupportedLang(Astro.params.lang) ? Astro.params.lang : 'ru';
+const t = getDict(lang);
+const { settings, prices } = await getBuildData();
+
+const regions: BrandItem['region'][] = ['japan', 'germany', 'korea', 'usa', 'europe'];
+
+const breadcrumbs = buildBreadcrumbSchema([
+  { name: 'Georgia Like Auto', url: 'https://sto-batumi.ge' + getLocalizedPath(lang) },
+  { name: t.nav.brands, url: 'https://sto-batumi.ge' + getLocalizedPath(lang, 'brands') },
+]);
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.seo.brandsTitle}
+  description={t.seo.brandsDesc}
+  subPath="brands"
+  settings={settings}
+  prices={prices}
+  extraSchema={[breadcrumbs]}
+>
+  <section class="section section-dark" style="padding: 56px 0;">
+    <div class="container">
+      <div class="breadcrumbs">
+        <a href={getLocalizedPath(lang)}>Georgia Like Auto</a>
+        <span>/</span>
+        <span>{t.nav.brands}</span>
+      </div>
+      <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.8rem); color: #fff;">{t.servicesSection.brandsTitle}</h1>
+      <p style="max-width: 720px; color: #d0d5df; margin: 0 0 22px;">{t.servicesSection.brandsSubtitle}</p>
+      <button type="button" class="btn btn-primary" data-open-booking="brands-hub">
+        {t.hero.ctaBook}
+      </button>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container" style="display: flex; flex-direction: column; gap: 36px;">
+      {
+        regions.map((region) => {
+          const regionBrands = BRANDS_LIST.filter((b) => b.region === region);
+          return (
+            <div>
+              <h2 style="font-size: 1.45rem; margin-bottom: 16px;">{t.servicesSection.regionLabels[region]}</h2>
+              <div class="grid-3">
+                {regionBrands.map((brand) => (
+                  <div class="card-light" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+                    <div>
+                      <h3 style="font-size: 1.2rem; margin-bottom: 6px;">{brand.name}</h3>
+                      <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">
+                        {brand.popularModels.join(' · ')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn-outline-dark btn-sm"
+                      data-open-booking="brand-hub-card"
+                      data-booking-detail={JSON.stringify({ brand: brand.name })}
+                    >
+                      {t.nav.bookBtn}: {brand.name}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <VinPartsBanner lang={lang} settings={settings} />
+</BaseLayout>

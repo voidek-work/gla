@@ -1,0 +1,76 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import HeroVideo from '../../components/sections/HeroVideo.astro';
+import SymptomChecker from '../../components/sections/SymptomChecker';
+import ServicesOverview from '../../components/sections/ServicesOverview.astro';
+import PriceCalculator from '../../components/sections/PriceCalculator';
+import VinPartsBanner from '../../components/sections/VinPartsBanner.astro';
+import TransparentRepair from '../../components/sections/TransparentRepair.astro';
+import SecondOpinion from '../../components/sections/SecondOpinion.astro';
+import CasesAndReviews from '../../components/sections/CasesAndReviews.astro';
+import PromotionsSection from '../../components/sections/PromotionsSection.astro';
+import PrePurchaseBanner from '../../components/sections/PrePurchaseBanner.astro';
+import EquipmentAndProcess from '../../components/sections/EquipmentAndProcess.astro';
+import FleetB2B from '../../components/sections/FleetB2B.astro';
+import ContactsMap from '../../components/sections/ContactsMap.astro';
+import { getBuildData } from '../../lib/crm-build';
+import { SYMPTOMS } from '../../lib/data';
+import { getDict, isSupportedLang, SUPPORTED_LANGS } from '../../lib/i18n';
+import type { Lang } from '../../lib/types';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const rawLang = Astro.params.lang;
+const lang: Lang = isSupportedLang(rawLang) ? rawLang : 'ru';
+const t = getDict(lang);
+const { settings, prices } = await getBuildData();
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.seo.homeTitle}
+  description={t.seo.homeDesc}
+  subPath=""
+  settings={settings}
+  prices={prices}
+>
+  <HeroVideo lang={lang} settings={settings} />
+
+  <SymptomChecker
+    client:idle
+    lang={lang}
+    symptoms={SYMPTOMS}
+    prices={prices.items}
+    copy={t.symptoms}
+  />
+
+  <ServicesOverview lang={lang} />
+
+  <PriceCalculator
+    client:idle
+    lang={lang}
+    items={prices.items}
+    hourlyRateGel={settings.hourlyRateGel}
+    copy={t.calculator}
+  />
+
+  <VinPartsBanner lang={lang} settings={settings} />
+
+  <TransparentRepair lang={lang} />
+
+  <SecondOpinion lang={lang} />
+
+  <CasesAndReviews lang={lang} />
+
+  <PromotionsSection lang={lang} settings={settings} />
+
+  <PrePurchaseBanner lang={lang} />
+
+  <EquipmentAndProcess lang={lang} />
+
+  <FleetB2B lang={lang} />
+
+  <ContactsMap lang={lang} settings={settings} />
+</BaseLayout>

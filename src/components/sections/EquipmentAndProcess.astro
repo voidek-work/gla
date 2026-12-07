@@ -1,0 +1,51 @@
+---
+import VideoBackground from '../common/VideoBackground.astro';
+import { getDict } from '../../lib/i18n';
+import type { Lang } from '../../lib/types';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang);
+---
+
+<section class="section section-dark" id="equipment">
+  <VideoBackground
+    slotName="equipment"
+    poster="/img/posters/equipment-poster.jpg"
+    alt="Auto service equipment in Batumi"
+  />
+
+  <div class="container section-content-z">
+    <div class="section-header">
+      <div class="eyebrow">{t.equipment.eyebrow}</div>
+      <h2 style="color: #fff;">{t.equipment.title}</h2>
+    </div>
+
+    <div class="grid-4" style="margin-bottom: 44px;">
+      {
+        t.equipment.techList.map((item) => (
+          <div class="card-dark" style="display: flex; align-items: center; gap: 12px; padding: 16px;">
+            <img src={item.icon} alt="" width="32" height="32" style="filter: brightness(0) invert(1); flex-shrink: 0;" loading="lazy" />
+            <span style="font-size: 0.92rem; font-weight: 600; color: #f4f5f7;">{item.text}</span>
+          </div>
+        ))
+      }
+    </div>
+
+    <h3 style="color: #fff; font-size: 1.4rem; margin-bottom: 18px;">{t.equipment.stepsTitle}</h3>
+    <div class="steps-grid">
+      {
+        t.equipment.steps.map((st, idx) => (
+          <div class="step-card">
+            <div class="step-num">{idx + 1}</div>
+            <h4 style="color: #fff; font-size: 1rem; margin-bottom: 6px;">{st.title}</h4>
+            <p style="margin: 0; font-size: 0.86rem; color: #d0d5df;">{st.desc}</p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>

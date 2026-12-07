@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PriceCalculator from '../../../components/sections/PriceCalculator';
+import SecondOpinion from '../../../components/sections/SecondOpinion.astro';
+import { getBuildData } from '../../../lib/crm-build';
+import { getDict, getLocalizedPath, isSupportedLang, SUPPORTED_LANGS } from '../../../lib/i18n';
+import { buildBreadcrumbSchema } from '../../../lib/schema';
+import type { Lang } from '../../../lib/types';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang: Lang = isSupportedLang(Astro.params.lang) ? Astro.params.lang : 'ru';
+const t = getDict(lang);
+const { settings, prices } = await getBuildData();
+
+const breadcrumbs = buildBreadcrumbSchema([
+  { name: 'Georgia Like Auto', url: 'https://sto-batumi.ge' + getLocalizedPath(lang) },
+  { name: t.nav.prices, url: 'https://sto-batumi.ge' + getLocalizedPath(lang, 'prices') },
+]);
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.seo.pricesTitle}
+  description={t.seo.pricesDesc}
+  subPath="prices"
+  settings={settings}
+  prices={prices}
+  extraSchema={[breadcrumbs]}
+>
+  <section class="section section-dark" style="padding: 48px 0;">
+    <div class="container">
+      <div class="breadcrumbs">
+        <a href={getLocalizedPath(lang)}>Georgia Like Auto</a>
+        <span>/</span>
+        <span>{t.nav.prices}</span>
+      </div>
+      <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.7rem); color: #fff;">{t.calculator.title}</h1>
+      <p style="max-width: 700px; color: #d0d5df; margin: 0;">{t.calculator.hourlyNote.replace('50', String(settings.hourlyRateGel))}</p>
+    </div>
+  </section>
+
+  <PriceCalculator
+    client:load
+    lang={lang}
+    items={prices.items}
+    hourlyRateGel={settings.hourlyRateGel}
+    expandedByDefault={true}
+    copy={t.calculator}
+  />
+
+  <SecondOpinion lang={lang} />
+</BaseLayout>

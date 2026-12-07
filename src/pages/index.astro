@@ -1,0 +1,39 @@
+---
+---
+
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Georgia Like Auto — Auto Service in Batumi</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href="https://sto-batumi.ge/ru/" />
+    <script is:inline>
+      (function () {
+        var supported = ['ru', 'ka', 'en'];
+        var target = 'ru';
+        try {
+          var saved = localStorage.getItem('selected_language');
+          if (saved && supported.indexOf(saved) !== -1) {
+            target = saved;
+          } else {
+            var nav = (navigator.language || '').split('-')[0].toLowerCase();
+            if (supported.indexOf(nav) !== -1) target = nav;
+          }
+        } catch (_) {}
+        window.location.replace('/' + target + '/');
+      })();
+    </script>
+    <noscript>
+      <meta http-equiv="refresh" content="0;url=/ru/" />
+    </noscript>
+  </head>
+  <body>
+    <p>
+      Select language:
+      <a href="/ru/">Русский</a> |
+      <a href="/ka/">ქართული</a> |
+      <a href="/en/">English</a>
+    </p>
+  </body>
+</html>

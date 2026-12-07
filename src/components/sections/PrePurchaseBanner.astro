@@ -1,0 +1,66 @@
+---
+import VideoBackground from '../common/VideoBackground.astro';
+import { getDict, getLocalizedPath } from '../../lib/i18n';
+import type { Lang } from '../../lib/types';
+
+interface Props {
+  lang: Lang;
+  isPageHero?: boolean;
+}
+
+const { lang, isPageHero = false } = Astro.props;
+const t = getDict(lang);
+---
+
+<section class="section section-dark" id="pre-purchase">
+  <VideoBackground
+    slotName="diagnostics"
+    poster="/img/posters/diagnostics-poster.jpg"
+    alt="Pre-purchase car diagnostics in Batumi"
+  />
+
+  <div class="container section-content-z">
+    <div style="max-width: 760px;">
+      <div class="eyebrow">{t.prePurchase.eyebrow}</div>
+      {
+        isPageHero ? (
+          <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.7rem); color: #fff; margin-bottom: 14px;">
+            {t.prePurchase.title}
+          </h1>
+        ) : (
+          <h2 style="font-size: clamp(1.75rem, 3.2vw, 2.45rem); color: #fff; margin-bottom: 14px;">
+            {t.prePurchase.title}
+          </h2>
+        )
+      }
+      <p style="font-size: 1.05rem; color: #d0d5df; margin: 0 0 22px;">
+        {t.prePurchase.subtitle}
+      </p>
+
+      <div class="grid-2" style="gap: 12px; margin-bottom: 26px;">
+        {
+          t.prePurchase.checklist.map((item) => (
+            <div class="card-dark" style="padding: 14px 16px; display: flex; gap: 10px; align-items: flex-start;">
+              <span style="color: var(--wa-green); font-weight: 800;">✓</span>
+              <span style="font-size: 0.92rem; color: #f4f5f7;">{item}</span>
+            </div>
+          ))
+        }
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-open-booking="pre-purchase"
+          data-booking-detail={JSON.stringify({ serviceIds: ['complex_diagnostics'], estimatedTotalGel: 120 })}
+        >
+          {t.prePurchase.ctaBook}
+        </button>
+        <a href={getLocalizedPath(lang, 'pre-purchase')} class="btn btn-outline-light">
+          {t.prePurchase.ctaMore}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

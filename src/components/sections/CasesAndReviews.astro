@@ -1,0 +1,76 @@
+---
+import { CASE_STUDIES, REVIEWS } from '../../lib/data';
+import { getDict } from '../../lib/i18n';
+import type { Lang } from '../../lib/types';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang);
+---
+
+<section class="section section-muted" id="reviews">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">{t.cases.eyebrow}</div>
+      <h2>{t.cases.title}</h2>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 48px;">
+      {
+        CASE_STUDIES.map((cs) => (
+          <div class="card-light" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+            <div>
+              <h3 style="font-size: 1.18rem; margin-bottom: 10px;">{cs.car}</h3>
+              <p style="margin: 0 0 8px; font-size: 0.92rem;">
+                <strong style="color: var(--accent);">{t.cases.problemLabel}</strong> {cs.problem[lang]}
+              </p>
+              <p style="margin: 0; font-size: 0.92rem; color: var(--text-muted);">
+                <strong style="color: var(--text-dark);">{t.cases.solutionLabel}</strong> {cs.solution[lang]}
+              </p>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border-light); font-size: 0.9rem;">
+              <span>
+                {t.cases.durationLabel} <strong>{cs.duration[lang]}</strong>
+              </span>
+              <span class="price-tag" style="margin-top: 0; font-size: 0.92rem;">
+                {t.cases.checkLabel} {cs.priceGel} ₾
+              </span>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
+      <h3 style="font-size: 1.5rem; margin: 0;">{t.cases.reviewsTitle}</h3>
+      <iframe
+        src="https://yandex.ru/sprav/widget/rating-badge/105643844205?type=rating"
+        width="150"
+        height="50"
+        frameborder="0"
+        title="Yandex rating badge"
+        loading="lazy"
+      ></iframe>
+    </div>
+
+    <div class="reviews-track">
+      {
+        REVIEWS.map((rev) => (
+          <article class="card-light">
+            <div class="review-user">
+              <img class="review-avatar" src={rev.avatar} alt={rev.author} loading="lazy" />
+              <div>
+                <div style="font-weight: 700; font-size: 0.96rem;">{rev.author}</div>
+                <div style="font-size: 0.82rem;">⭐⭐⭐⭐⭐</div>
+              </div>
+            </div>
+            <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">{rev.text[lang]}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

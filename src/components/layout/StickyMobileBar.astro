@@ -1,0 +1,37 @@
+---
+import { getDict } from '../../lib/i18n';
+import type { Lang, SiteSettings } from '../../lib/types';
+
+interface Props {
+  lang: Lang;
+  settings: SiteSettings;
+}
+
+const { lang, settings } = Astro.props;
+const t = getDict(lang);
+const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
+---
+
+<div class="sticky-mobile-bar" role="navigation" aria-label="Quick actions">
+  <a
+    href={'tel:' + cleanPhone}
+    style="background: rgba(255,255,255,0.12); color: #ffffff;"
+    data-track="phone_click"
+  >
+    📞 {t.nav.call}
+  </a>
+  <button
+    type="button"
+    style="background: var(--accent); color: #ffffff;"
+    data-open-booking="sticky-bar"
+  >
+    📅 {t.nav.bookBtn}
+  </button>
+  <button
+    type="button"
+    style="background: var(--wa-green); color: #0b2415;"
+    data-open-chat="sticky-bar"
+  >
+    💬 {t.nav.waChat}
+  </button>
+</div>

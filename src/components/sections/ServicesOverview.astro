@@ -1,0 +1,91 @@
+---
+import { BRANDS_LIST, SERVICE_CLUSTERS } from '../../lib/data';
+import { getDict, getLocalizedPath } from '../../lib/i18n';
+import type { Lang } from '../../lib/types';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang);
+const topBrands = BRANDS_LIST.slice(0, 18);
+---
+
+<section class="section section-light" id="services">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">{t.servicesSection.eyebrow}</div>
+      <h2>{t.servicesSection.title}</h2>
+      <p>{t.servicesSection.subtitle}</p>
+    </div>
+
+    <div class="grid-4" style="margin-bottom: 24px;">
+      {
+        SERVICE_CLUSTERS.map((cluster) => (
+          <div class="card-light" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="service-card-icon">
+                <img src={cluster.icon} alt="" loading="lazy" />
+              </div>
+              <h3 style="font-size: 1.12rem; margin-bottom: 8px;">{cluster.title[lang]}</h3>
+              <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">{cluster.description[lang]}</p>
+            </div>
+            <div class="price-tags-row">
+              {cluster.examples[lang].split('·').map((part) => (
+                <span class="price-tag">{part.trim()}</span>
+              ))}
+            </div>
+          </div>
+        ))
+      }
+
+      <div
+        class="card-dark"
+        style="color: #fff; display: flex; flex-direction: column; justify-content: space-between;"
+      >
+        <div>
+          <div class="eyebrow" style="margin-bottom: 8px;">{t.nav.services}</div>
+          <h3 style="font-size: 1.18rem; color: #fff;">45+ {t.nav.services.toLowerCase()}</h3>
+          <p style="margin: 0; font-size: 0.9rem; color: var(--text-on-dark-muted);">
+            {t.servicesSection.subtitle}
+          </p>
+        </div>
+        <a href={getLocalizedPath(lang, 'services')} class="btn btn-primary btn-sm" style="margin-top: 16px;">
+          {t.servicesSection.allServicesBtn}
+        </a>
+      </div>
+    </div>
+
+    <div class="card-light" style="background: var(--bg-muted); margin-top: 40px;">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px;">
+        <div>
+          <div class="eyebrow">{t.servicesSection.brandsEyebrow}</div>
+          <h3 style="font-size: 1.5rem; margin-bottom: 6px;">{t.servicesSection.brandsTitle}</h3>
+          <p style="margin: 0; color: var(--text-muted); font-size: 0.95rem;">{t.servicesSection.brandsSubtitle}</p>
+        </div>
+        <a href={getLocalizedPath(lang, 'brands')} class="btn btn-outline-dark btn-sm">
+          {t.servicesSection.allBrandsBtn}
+        </a>
+      </div>
+
+      <div class="brands-wall">
+        {
+          topBrands.map((brand) => (
+            <button
+              type="button"
+              class="brand-chip"
+              data-open-booking="brand-chip"
+              data-booking-detail={JSON.stringify({ brand: brand.name })}
+            >
+              <span>{brand.name}</span>
+              <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">
+                {brand.popularModels.slice(0, 2).join(', ')}
+              </span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>

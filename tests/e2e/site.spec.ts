@@ -1,0 +1,228 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('UTF-8 prescan, SEO tags, and multilingual rendering', () => {
+  const locales = [
+    {
+      path: '/ru/',
+      expectedH1: 'Честный мультибрендовый автосервис в Батуми',
+      expectedLang: 'ru',
+    },
+    {
+      path: '/ka/',
+      expectedH1: 'პატიოსანი მულტიბრენდული ავტოსერვისი ბათუმში',
+      expectedLang: 'ka',
+    },
+    {
+      path: '/en/',
+      expectedH1: 'Honest Multibrand Auto Repair in Batumi',
+      expectedLang: 'en',
+    },
+  ];
+
+  for (const loc of locales) {
+    test('renders ' + loc.path + ' with <meta charset="UTF-8"> in first 256 bytes and valid SEO', async ({
+      page,
+      request,
+    }) => {
+      const rawRes = await request.get(loc.path);
+      expect(rawRes.status()).toBe(200);
+      const rawHtml = await rawRes.text();
+
+      const charsetPos = rawHtml.toLowerCase().indexOf('charset="utf-8"');
+      expect(charsetPos).toBeGreaterThan(-1);
+      expect(charsetPos).toBeLessThan(256);
+      expect(rawHtml).not.toContain('jivo.ru');
+      expect(rawHtml).toContain('AW-17780051605');
+      expect(rawHtml).toContain('106242234');
+      expect(rawHtml).toContain('1623774355352228');
+
+      await page.goto(loc.path, { waitUntil: 'networkidle' });
+      const htmlLang = await page.locator('html').getAttribute('lang');
+      expect(htmlLang).toBe(loc.expectedLang);
+
+      const h1Text = (await page.locator('main h1').first().textContent())?.trim();
+      expect(h1Text).toBe(loc.expectedH1);
+
+      // Assert zero mojibake markers
+      const bodyText = (await page.locator('body').textContent()) || '';
+      expect(bodyText).not.toContain('\uFFFD');
+      expect(bodyText).not.toContain('Р§Р');
+      expect(bodyText).not.toContain('РџР');
+
+      // Check hreflang & JSON-LD
+      await expect(page.locator('link[rel="alternate"][hreflang="ka"]')).toHaveCount(1);
+      await expect(page.locator('script[type="application/ld+json"]').first()).toBeAttached();
+    });
+  }
+});
+
+test.describe('Responsive layout and navigation', () => {
+  test('has no horizontal overflow and header CTA is visible at 1280x800 and 1024x768', async ({ page }) => {
+    for (const vp of [
+      { width: 1280, height: 800 },
+      { width: 1024, height: 768 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto('/ru/', { waitUntil: 'networkidle' });
+
+      const metrics = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+
+      const bookBtn = page.locator('header [data-open-booking="header"]');
+      await expect(bookBtn).toBeVisible();
+      const box = await bookBtn.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(vp.width);
+    }
+
+    // Verify laptop hero fills 1366x768 viewport cleanly, calculator is sticky, and promo tiles align side-by-side
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/ru/', { waitUntil: 'networkidle' });
+    await expect(page.locator('#promotions-list .promo-tile-offer [data-open-booking="promo-card"]')).toBeVisible();
+
+    const layoutMetrics = await page.evaluate(() => {
+      const hero = document.querySelector('.hero-section') as HTMLElement | null;
+      const header = document.querySelector('.site-header') as HTMLElement | null;
+      const calcSummary = document.querySelector('.calc-summary') as HTMLElement | null;
+      const priceSection = document.querySelector('#prices') as HTMLElement | null;
+      const tiles = Array.from(document.querySelectorAll('#promotions-list .promo-tile')) as HTMLElement[];
+      const t0 = tiles[0]?.getBoundingClientRect();
+      const t1 = tiles[1]?.getBoundingClientRect();
+      return {
+        heroBottom: (header?.offsetHeight || 0) + (hero?.offsetHeight || 0),
+        calcPosition: calcSummary ? getComputedStyle(calcSummary).position : '',
+        priceOverflow: priceSection ? getComputedStyle(priceSection).overflow : '',
+        tileCount: tiles.length,
+        tile0Top: t0 ? Math.round(t0.top) : -1,
+        tile1Top: t1 ? Math.round(t1.top) : -2,
+        tile0Height: t0 ? Math.round(t0.height) : 0,
+        tile1Height: t1 ? Math.round(t1.height) : -1,
+      };
+    });
+    expect(layoutMetrics.heroBottom).toBeGreaterThanOrEqual(740);
+    expect(layoutMetrics.heroBottom).toBeLessThanOrEqual(780);
+    expect(layoutMetrics.calcPosition).toBe('sticky');
+    expect(layoutMetrics.priceOverflow).not.toBe('hidden');
+    expect(layoutMetrics.tileCount).toBeGreaterThanOrEqual(2);
+    expect(layoutMetrics.tile0Top).toBe(layoutMetrics.tile1Top);
+    expect(layoutMetrics.tile0Height).toBe(layoutMetrics.tile1Height);
+  });
+
+  test('navigates all Stage 1 hub pages and preserves path on language switch', async ({ page }) => {
+    for (const sub of ['services/', 'brands/', 'prices/', 'pre-purchase/']) {
+      const res = await page.goto('/ru/' + sub, { waitUntil: 'domcontentloaded' });
+      expect(res?.status()).toBe(200);
+      await expect(page.locator('main h1').first()).toBeVisible();
+    }
+
+    await page.goto('/ru/prices/', { waitUntil: 'networkidle' });
+    await page.locator('.lang-switcher a[data-set-lang="en"]').click();
+    await expect(page).toHaveURL(/\/en\/prices\/$/);
+    await expect(page.locator('main h1').first()).toContainText('Maintenance & Repair Calculator');
+  });
+});
+
+test.describe('CRO Interactive Flows & Widgets', () => {
+  test('SymptomChecker switches symptoms and opens BookingWidget with context', async ({ page }) => {
+    await page.goto('/ru/', { waitUntil: 'networkidle' });
+
+    const heaterTab = page.locator('.symptom-pill', { hasText: 'Плохо греет печка' });
+    await heaterTab.click();
+    await expect(page.locator('.symptom-result h3')).toContainText('Плохо греет печка');
+
+    await page.locator('.symptom-result button.btn-primary').click();
+    const dialog = page.locator('.modal-dialog');
+    await expect(dialog).toBeVisible();
+  });
+
+  test('PriceCalculator computes total and transfers items to BookingWidget', async ({ page }) => {
+    await page.goto('/ru/', { waitUntil: 'networkidle' });
+
+    const calcTotal = page.locator('.calc-total-num');
+    await expect(calcTotal).toContainText('40 ₾');
+
+    const chassisCheckbox = page.locator('.calc-item', { hasText: 'Диагностика ходовой части' });
+    await chassisCheckbox.click();
+    await expect(calcTotal).toContainText('70 ₾');
+
+    await page.locator('.calc-summary button.btn-primary').click();
+    await expect(page.locator('.modal-dialog')).toBeVisible();
+    await expect(page.locator('.modal-dialog')).toContainText('70 ₾');
+  });
+
+  test('BookingWidget completes streamlined 2-step booking flow against backend API', async ({ page }) => {
+    await page.goto('/ru/', { waitUntil: 'networkidle' });
+
+    await page.locator('header [data-open-booking="header"]').click();
+    const dialog = page.locator('.modal-dialog');
+    await expect(dialog).toBeVisible();
+
+    // Step 1: Service & Date/Time slots load directly
+    await expect(dialog.locator('text=Загружаем свободные окна')).toHaveCount(0);
+    await dialog.locator('button', { hasText: 'Далее' }).click();
+
+    // Step 2: Vehicle & Contact info on one screen
+    await dialog.locator('input[placeholder="Например, Toyota"]').fill('Toyota');
+    await dialog.locator('input[placeholder="Например, Prius 2018"]').fill('Prius 2018');
+    await dialog.locator('input[placeholder="Александр"]').fill('Дмитрий');
+    await dialog.locator('input[type="tel"]').fill('+995591123456');
+
+    await dialog.locator('button', { hasText: 'Подтвердить запись' }).click();
+    await expect(dialog).toContainText('Вы записаны!');
+    await expect(dialog).toContainText('MOCK-');
+    await expect(dialog.locator('button', { hasText: 'Добавить в календарь' })).toBeVisible();
+  });
+
+  test('WhatsAppChatWidget sends message and receives live SSE manager reply', async ({ page }) => {
+    await page.goto('/ru/', { waitUntil: 'networkidle' });
+
+    await page.locator('.chat-launcher-btn').click();
+    const chatWin = page.locator('.chat-window');
+    await expect(chatWin).toBeVisible();
+
+    // Check WhatsApp fallback link
+    const waLink = chatWin.locator('a', { hasText: 'Открыть в WhatsApp' });
+    await expect(waLink).toHaveAttribute('href', /https:\/\/wa\.me\/995591545105/);
+
+    // Save WhatsApp phone
+    await chatWin.locator('input[type="tel"]').fill('+995591555666');
+    await chatWin.locator('button', { hasText: 'Сохранить' }).click();
+
+    // Send message
+    const msgInput = chatWin.locator('textarea[placeholder*="Напишите"]');
+    await msgInput.fill('Нужна замена ШРУСа на Prius');
+    await chatWin.locator('button[type="submit"]').click();
+
+    await expect(chatWin.locator('.chat-msg.visitor')).toContainText('Нужна замена ШРУСа на Prius');
+    // Mock backend pushes simulated manager reply after ~1.8s via SSE
+    await expect(chatWin.locator('.chat-msg.manager').nth(1)).toContainText('Приняли ваш запрос', {
+      timeout: 7000,
+    });
+  });
+
+  test('Second Opinion CTA auto-expands chat textarea for long prefilled text', async ({ page }) => {
+    await page.goto('/ru/', { waitUntil: 'networkidle' });
+    await page.locator('[data-open-chat="second-opinion"]').click();
+
+    const textarea = page.locator('.chat-window textarea');
+    await expect(textarea).toBeVisible();
+    await expect(textarea).toHaveValue(/Проверить смету/i);
+    const box = await textarea.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThan(44);
+  });
+
+  test('Mobile Sticky Bar works at 390x844', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/ru/', { waitUntil: 'networkidle' });
+
+    const sticky = page.locator('.sticky-mobile-bar');
+    await expect(sticky).toBeVisible();
+
+    await sticky.locator('[data-open-chat="sticky-bar"]').click();
+    await expect(page.locator('.chat-window')).toBeVisible();
+  });
+});

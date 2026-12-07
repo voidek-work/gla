@@ -1,0 +1,112 @@
+---
+import { getDict, getLocalizedPath, SUPPORTED_LANGS } from '../../lib/i18n';
+import type { Lang, SiteSettings } from '../../lib/types';
+
+interface Props {
+  lang: Lang;
+  settings: SiteSettings;
+  subPath?: string;
+}
+
+const { lang, settings, subPath = '' } = Astro.props;
+const t = getDict(lang);
+const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href={getLocalizedPath(lang)} class="brand-logo" aria-label="Georgia Like Auto">
+      <img src="/img/logo.svg" alt="Georgia Like Auto" width="140" height="40" />
+    </a>
+
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href={getLocalizedPath(lang, 'services')}>{t.nav.services}</a>
+      <a href={getLocalizedPath(lang, 'brands')}>{t.nav.brands}</a>
+      <a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a>
+      <a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a>
+      <a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin}</a>
+      <a href={getLocalizedPath(lang) + '#contacts'}>{t.nav.contacts}</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="header-phone" href={'tel:' + cleanPhone} data-track="phone_click">
+        {settings.phone}
+      </a>
+
+      <div class="lang-switcher" aria-label="Language switcher">
+        {
+          SUPPORTED_LANGS.map((code) => (
+            <a
+              href={getLocalizedPath(code, subPath)}
+              class={code === lang ? 'active' : ''}
+              data-set-lang={code}
+            >
+              {code.toUpperCase()}
+            </a>
+          ))
+        }
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        data-open-booking="header"
+      >
+        {t.nav.bookBtn}
+      </button>
+
+      <button
+        type="button"
+        class="burger-btn"
+        aria-label="Toggle menu"
+        aria-expanded="false"
+        id="header-burger-btn"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-drawer" id="mobile-drawer">
+    <a href={getLocalizedPath(lang, 'services')}>{t.nav.services}</a>
+    <a href={getLocalizedPath(lang, 'brands')}>{t.nav.brands}</a>
+    <a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a>
+    <a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a>
+    <a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin}</a>
+    <a href={getLocalizedPath(lang) + '#contacts'}>{t.nav.contacts}</a>
+    <a href={'tel:' + cleanPhone}>{settings.phone}</a>
+    <button type="button" class="btn btn-primary" data-open-booking="mobile-drawer">
+      {t.hero.ctaBook}
+    </button>
+  </div>
+</header>
+
+<script>
+  const burgerBtn = document.getElementById('header-burger-btn');
+  const drawer = document.getElementById('mobile-drawer');
+  if (burgerBtn && drawer) {
+    burgerBtn.addEventListener('click', () => {
+      const isOpen = drawer.classList.toggle('open');
+      burgerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    drawer.querySelectorAll('a, button').forEach((el) => {
+      el.addEventListener('click', () => {
+        drawer.classList.remove('open');
+        burgerBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
+  document.querySelectorAll('[data-set-lang]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const code = link.getAttribute('data-set-lang');
+      if (code) {
+        try {
+          localStorage.setItem('selected_language', code);
+        } catch (_) {}
+      }
+    });
+  });
+</script>

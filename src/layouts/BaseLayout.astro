@@ -1,0 +1,234 @@
+---
+import '../styles/tokens.css';
+import '../styles/global.css';
+import Header from '../components/layout/Header.astro';
+import Footer from '../components/layout/Footer.astro';
+import StickyMobileBar from '../components/layout/StickyMobileBar.astro';
+import BookingWidget from '../components/widgets/BookingWidget';
+import WhatsAppChatWidget from '../components/widgets/WhatsAppChatWidget';
+import { getAlternateUrls, getDict, getLocalizedPath } from '../lib/i18n';
+import { BRANDS_LIST } from '../lib/data';
+import { buildAutoRepairSchema } from '../lib/schema';
+import type { Lang, PriceCatalog, SiteSettings } from '../lib/types';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  subPath?: string;
+  settings: SiteSettings;
+  prices: PriceCatalog;
+  extraSchema?: Record<string, unknown>[];
+}
+
+const { lang, title, description, subPath = '', settings, prices, extraSchema = [] } = Astro.props;
+const t = getDict(lang);
+const canonicalUrl = 'https://sto-batumi.ge' + getLocalizedPath(lang, subPath);
+const alternates = getAlternateUrls(subPath);
+const autoRepairSchema = buildAutoRepairSchema(settings, lang);
+const allSchemas = [autoRepairSchema, ...extraSchema];
+
+const bookingCopy = t.booking;
+const chatCopy = t.chat;
+const priceOptions = prices.items.map((item) => ({
+  id: item.id,
+  name: item.name[lang],
+  priceMin: item.priceMin,
+  priceMax: item.priceMax,
+  priceType: item.priceType,
+}));
+const brandNames = BRANDS_LIST.map((b) => b.name);
+---
+
+<!DOCTYPE html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17780051605"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'AW-17780051605');
+    </script>
+
+    <!-- Yandex.Metrika counter -->
+    <script is:inline>
+      (function (m, e, t, r, i, k, a) {
+        m[i] =
+          m[i] ||
+          function () {
+            (m[i].a = m[i].a || []).push(arguments);
+          };
+        m[i].l = 1 * new Date();
+        for (var j = 0; j < document.scripts.length; j++) {
+          if (document.scripts[j].src === r) {
+            return;
+          }
+        }
+        (k = e.createElement(t)),
+          (a = e.getElementsByTagName(t)[0]),
+          (k.async = 1),
+          (k.src = r),
+          a.parentNode.insertBefore(k, a);
+      })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js?id=106242234', 'ym');
+      ym(106242234, 'init', {
+        ssr: true,
+        webvisor: true,
+        clickmap: true,
+        ecommerce: 'dataLayer',
+        accurateTrackBounce: true,
+        trackLinks: true,
+      });
+    </script>
+    <noscript>
+      <div>
+        <img src="https://mc.yandex.ru/watch/106242234" style="position:absolute; left:-9999px;" alt="" />
+      </div>
+    </noscript>
+
+    <!-- Meta Pixel Code -->
+    <script is:inline>
+      !(function (f, b, e, v, n, t, s) {
+        if (f.fbq) return;
+        n = f.fbq = function () {
+          n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+        };
+        if (!f._fbq) f._fbq = n;
+        n.push = n;
+        n.loaded = !0;
+        n.version = '2.0';
+        n.queue = [];
+        t = b.createElement(e);
+        t.async = !0;
+        t.src = v;
+        s = b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t, s);
+      })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', '1623774355352228');
+      fbq('track', 'PageView');
+    </script>
+    <noscript>
+      <img
+        height="1"
+        width="1"
+        style="display:none"
+        src="https://www.facebook.com/tr?id=1623774355352228&ev=PageView&noscript=1"
+      />
+    </noscript>
+
+    <!-- Local SEO -->
+    <meta name="geo.region" content="GE-AJ" />
+    <meta name="geo.placename" content="Batumi" />
+    <meta name="geo.position" content="41.6256;41.6104" />
+    <meta name="ICBM" content="41.6256, 41.6104" />
+    <meta name="yandex-verification" content="b46cee70ebb65929" />
+
+    <!-- Canonical & Hreflang -->
+    <link rel="canonical" href={canonicalUrl} />
+    {alternates.map((alt) => <link rel="alternate" hreflang={alt.lang} href={alt.href} />)}
+
+    <!-- Open Graph / Twitter -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Georgia Like Auto" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content="https://sto-batumi.ge/img/logo.png" />
+    <meta property="og:locale" content={t.ogLocale} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content="https://sto-batumi.ge/img/logo.png" />
+
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    {
+      allSchemas.map((schema) => (
+        <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+      ))
+    }
+  </head>
+
+  <body>
+    <Header lang={lang} settings={settings} subPath={subPath} />
+
+    <main>
+      <slot />
+    </main>
+
+    <Footer lang={lang} settings={settings} />
+    <StickyMobileBar lang={lang} settings={settings} />
+
+    <BookingWidget
+      client:idle
+      lang={lang}
+      copy={bookingCopy}
+      priceOptions={priceOptions}
+      brands={brandNames}
+      address={settings.address}
+    />
+
+    <WhatsAppChatWidget
+      client:idle
+      lang={lang}
+      copy={chatCopy}
+      whatsappNumber={settings.whatsappNumber}
+      workingHours={settings.workingHours}
+    />
+
+    <script>
+      import { trackEvent } from '../lib/analytics';
+
+      document.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+
+        const bookTrigger = target.closest('[data-open-booking]');
+        if (bookTrigger) {
+          const detailRaw = bookTrigger.getAttribute('data-booking-detail');
+          let detail: Record<string, unknown> = {};
+          if (detailRaw) {
+            try {
+              detail = JSON.parse(detailRaw);
+            } catch (_) {}
+          }
+          trackEvent('booking_open', { source: bookTrigger.getAttribute('data-open-booking') || 'cta' });
+          window.dispatchEvent(new CustomEvent('gla:open-booking', { detail }));
+          return;
+        }
+
+        const chatTrigger = target.closest('[data-open-chat]');
+        if (chatTrigger) {
+          const prefillText = chatTrigger.getAttribute('data-chat-prefill') || '';
+          const preset = chatTrigger.getAttribute('data-chat-preset') || '';
+          trackEvent('chat_open', { source: chatTrigger.getAttribute('data-open-chat') || 'cta' });
+          window.dispatchEvent(new CustomEvent('gla:open-chat', { detail: { prefillText, preset } }));
+          return;
+        }
+
+        const trackEl = target.closest('[data-track]');
+        if (trackEl) {
+          const eventName = trackEl.getAttribute('data-track') as any;
+          if (eventName) {
+            trackEvent(eventName, { label: trackEl.textContent?.trim() || '' });
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

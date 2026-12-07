@@ -1,0 +1,168 @@
+---
+import { getDict } from '../../lib/i18n';
+import type { Lang, SiteSettings } from '../../lib/types';
+
+interface Props {
+  lang: Lang;
+  settings: SiteSettings;
+}
+
+const { lang, settings } = Astro.props;
+const t = getDict(lang);
+---
+
+<section class="section section-light" id="sales">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">{t.promotions.eyebrow}</div>
+      <h2>{t.promotions.title}</h2>
+    </div>
+
+    <div
+      id="promotions-list"
+      class="promos-tile-grid"
+      data-lang={lang}
+      data-loading={t.promotions.loading}
+      data-empty={t.promotions.empty}
+      data-error={t.promotions.error}
+      data-cta={t.promotions.usePromoCta}
+      data-badge={t.promotions.promoBadge}
+    >
+      <div class="promo-tile promo-tile-cashback" data-static-tile="true">
+        <div>
+          <div class="promo-tile-top">
+            <span class="promo-tile-badge">Georgia Like Auto Club</span>
+            <img src="/img/icons/pig.svg" alt="" width="28" height="28" style="filter: brightness(0) invert(1);" />
+          </div>
+          <div style="font-family: var(--font-heading); font-size: 2.35rem; font-weight: 800; line-height: 1; margin-bottom: 10px;">
+            -{settings.stats.cashbackMaxPercent}%
+          </div>
+          <h3 style="color: #fff; font-size: 1.2rem; margin: 0 0 6px;">{t.promotions.cashbackTitle}</h3>
+          <p style="margin: 0; font-size: 0.92rem; opacity: 0.9;">{t.promotions.cashbackDesc}</p>
+        </div>
+        <div>
+          <button type="button" class="btn btn-outline-light btn-sm" data-open-booking="cashback-card">
+            {t.promotions.cashbackCta}
+          </button>
+        </div>
+      </div>
+
+      <div class="promo-tile promo-tile-offer" data-dynamic-tile="true">
+        <div style="color: var(--text-muted); font-size: 0.95rem;">{t.promotions.loading}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { resolveApiBase } from '../../lib/api-base';
+
+  function clearDynamicTiles(container: HTMLElement) {
+    container.querySelectorAll('[data-dynamic-tile="true"]').forEach((el) => el.remove());
+  }
+
+  function appendStatusTile(container: HTMLElement, text: string) {
+    const tile = document.createElement('div');
+    tile.className = 'promo-tile promo-tile-offer';
+    tile.setAttribute('data-dynamic-tile', 'true');
+    const p = document.createElement('div');
+    p.style.color = 'var(--text-muted)';
+    p.textContent = text;
+    tile.appendChild(p);
+    container.appendChild(tile);
+  }
+
+  function renderPromos() {
+    const container = document.getElementById('promotions-list');
+    if (!container) return;
+
+    const lang = container.getAttribute('data-lang') || 'ru';
+    const emptyMsg = container.getAttribute('data-empty') || '';
+    const errMsg = container.getAttribute('data-error') || '';
+    const ctaText = container.getAttribute('data-cta') || 'Book';
+    const badgeText = container.getAttribute('data-badge') || 'Offer';
+
+    fetch(resolveApiBase() + '/api/promotions')
+      .then((r) => {
+        if (!r.ok) throw new Error('status ' + r.status);
+        return r.json();
+      })
+      .then((rows) => {
+        clearDynamicTiles(container);
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+          appendStatusTile(container, emptyMsg);
+          return;
+        }
+
+        rows.forEach((promo) => {
+          const titleKey = lang === 'en' ? 'title_en' : lang === 'ka' ? 'title_ka' : 'title_ru';
+          const descKey = lang === 'en' ? 'description_en' : lang === 'ka' ? 'description_ka' : 'description_ru';
+          const title = promo[titleKey] || promo.title_ru || promo.title || '';
+          const desc = promo[descKey] || promo.description_ru || promo.description || '';
+
+          const tile = document.createElement('div');
+          tile.className = 'promo-tile promo-tile-offer';
+          tile.setAttribute('data-dynamic-tile', 'true');
+
+          const topWrap = document.createElement('div');
+
+          const topRow = document.createElement('div');
+          topRow.className = 'promo-tile-top';
+
+          const badge = document.createElement('span');
+          badge.className = 'promo-tile-badge';
+          badge.textContent = badgeText;
+          topRow.appendChild(badge);
+
+          if (promo.image_src) {
+            const iconBox = document.createElement('div');
+            iconBox.className = 'promo-tile-icon';
+            const img = document.createElement('img');
+            img.src = promo.image_src;
+            img.alt = title;
+            img.width = 26;
+            img.height = 26;
+            iconBox.appendChild(img);
+            topRow.appendChild(iconBox);
+          }
+
+          topWrap.appendChild(topRow);
+
+          const h3 = document.createElement('h3');
+          h3.style.margin = '0 0 8px';
+          h3.style.fontSize = '1.2rem';
+          h3.textContent = title;
+          topWrap.appendChild(h3);
+
+          if (desc) {
+            const p = document.createElement('div');
+            p.style.fontSize = '0.92rem';
+            p.style.color = 'var(--text-muted)';
+            p.innerHTML = desc;
+            topWrap.appendChild(p);
+          }
+
+          tile.appendChild(topWrap);
+
+          const btnWrap = document.createElement('div');
+          const ctaBtn = document.createElement('button');
+          ctaBtn.type = 'button';
+          ctaBtn.className = 'btn btn-primary btn-sm';
+          ctaBtn.setAttribute('data-open-booking', 'promo-card');
+          ctaBtn.setAttribute('data-booking-detail', JSON.stringify({ comment: title }));
+          ctaBtn.textContent = ctaText;
+          btnWrap.appendChild(ctaBtn);
+          tile.appendChild(btnWrap);
+
+          container.appendChild(tile);
+        });
+      })
+      .catch(() => {
+        clearDynamicTiles(container);
+        appendStatusTile(container, errMsg);
+      });
+  }
+
+  renderPromos();
+</script>

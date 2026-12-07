@@ -1,0 +1,37 @@
+:root {
+  --bg-dark: #0f1115;
+  --bg-dark-elevated: #171a21;
+  --bg-dark-card: #1c2029;
+  --bg-light: #ffffff;
+  --bg-muted: #f4f5f7;
+  --accent: #ad2424;
+  --accent-hover: #c92a2a;
+  --accent-soft: rgba(173, 36, 36, 0.12);
+  --wa-green: #25d366;
+  --wa-green-dark: #16a34a;
+  --text-dark: #111318;
+  --text-muted: #5a6270;
+  --text-on-dark: #f4f5f7;
+  --text-on-dark-muted: #a8b0bf;
+  --border-dark: rgba(255, 255, 255, 0.1);
+  --border-light: #e4e7ec;
+
+  --font-heading: 'Manrope', 'Noto Sans Georgian', 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', 'Noto Sans Georgian', 'Noto Sans', system-ui, -apple-system, sans-serif;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 2px 10px rgba(15, 17, 21, 0.06);
+  --shadow-md: 0 12px 32px rgba(15, 17, 21, 0.12);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.35);
+
+  --container-max: 1240px;
+}
+
+html[lang='ka'] {
+  --font-heading: 'Noto Sans Georgian', 'Manrope', system-ui, sans-serif;
+  --font-body: 'Noto Sans Georgian', 'Inter', system-ui, sans-serif;
+}

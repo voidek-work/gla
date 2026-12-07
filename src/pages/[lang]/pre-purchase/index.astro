@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PrePurchaseBanner from '../../../components/sections/PrePurchaseBanner.astro';
+import TransparentRepair from '../../../components/sections/TransparentRepair.astro';
+import ContactsMap from '../../../components/sections/ContactsMap.astro';
+import { getBuildData } from '../../../lib/crm-build';
+import { getDict, getLocalizedPath, isSupportedLang, SUPPORTED_LANGS } from '../../../lib/i18n';
+import { buildBreadcrumbSchema } from '../../../lib/schema';
+import type { Lang } from '../../../lib/types';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang: Lang = isSupportedLang(Astro.params.lang) ? Astro.params.lang : 'ru';
+const t = getDict(lang);
+const { settings, prices } = await getBuildData();
+
+const breadcrumbs = buildBreadcrumbSchema([
+  { name: 'Georgia Like Auto', url: 'https://sto-batumi.ge' + getLocalizedPath(lang) },
+  { name: t.nav.prePurchase, url: 'https://sto-batumi.ge' + getLocalizedPath(lang, 'pre-purchase') },
+]);
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.seo.prePurchaseTitle}
+  description={t.seo.prePurchaseDesc}
+  subPath="pre-purchase"
+  settings={settings}
+  prices={prices}
+  extraSchema={[breadcrumbs]}
+>
+  <PrePurchaseBanner lang={lang} isPageHero={true} />
+  <TransparentRepair lang={lang} />
+  <ContactsMap lang={lang} settings={settings} />
+</BaseLayout>

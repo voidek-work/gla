@@ -1,0 +1,52 @@
+---
+interface Props {
+  slotName: string;
+  poster: string;
+  mp4Src?: string;
+  webmSrc?: string;
+  mobileMp4Src?: string;
+  alt?: string;
+  eager?: boolean;
+  overlayStyle?: string;
+}
+
+const {
+  slotName,
+  poster,
+  mp4Src,
+  webmSrc,
+  mobileMp4Src,
+  alt = 'Georgia Like Auto Batumi',
+  eager = false,
+  overlayStyle,
+} = Astro.props;
+---
+
+<div class="video-bg-wrapper" data-video-slot={slotName}>
+  <img
+    src={poster}
+    alt={alt}
+    class="video-bg-media"
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : 'auto'}
+  />
+  {
+    (mp4Src || webmSrc) && (
+      <video
+        class="video-bg-media"
+        style="position: absolute; inset: 0;"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload={eager ? 'auto' : 'none'}
+        poster={poster}
+        data-mobile-src={mobileMp4Src}
+      >
+        {webmSrc && <source src={webmSrc} type="video/webm" />}
+        {mp4Src && <source src={mp4Src} type="video/mp4" />}
+      </video>
+    )
+  }
+  <div class="video-bg-overlay" style={overlayStyle}></div>
+</div>
