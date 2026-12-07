@@ -26,6 +26,31 @@ function formatPriceText(item: PriceItem, lang: Lang): string {
   return lang === 'ka' ? 'შეთანხმებით' : lang === 'en' ? 'Negotiable' : 'Договорная';
 }
 
+const SERVICE_LINK_MAP: Record<string, string> = {
+  chassis_diagnostics: 'chassis-diagnostics',
+  stabilizer_links: 'stabilizer-links',
+  suspension_arm: 'control-arm',
+  cv_joint: 'cv-joint',
+  wheel_bearing: 'wheel-bearing',
+  mt_diff_oil: 'mt-diff-oil-change',
+  computer_diagnostics: 'computer-diagnostics',
+  diagnostics_deep: 'deep-diagnostics',
+  spark_plugs_4cyl: 'spark-plugs',
+  cooling_system_diagnostics: 'cooling-diagnostics-co2',
+  heater_core: 'heater-core',
+  thermostat: 'thermostat',
+  water_pump: 'water-pump',
+  valve_cover_gasket: 'valve-cover-gasket',
+  cabin_leak: 'cabin-water-leak',
+  brake_discs_pads: 'brake-discs-pads',
+  caliper_rebuild: 'caliper-rebuild',
+  brake_fluid_change: 'brake-fluid-change',
+  throttle_body_cleaning: 'throttle-body-cleaning',
+  compression_test: 'compression-test',
+  steering_rod: 'tie-rods',
+  steering_rack: 'steering-rack',
+};
+
 export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) {
   const [selectedId, setSelectedId] = useState<string>(symptoms[0]?.id || 'knock');
   const active = symptoms.find((s) => s.id === selectedId) || symptoms[0];
@@ -94,12 +119,24 @@ export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) 
               <p style="font-size: 0.88rem; font-weight: 700; color: var(--text-muted); margin: 0 0 8px;">
                 {copy.pricesLabel}
               </p>
-              {matchedPrices.map((p) => (
-                <div class="price-table-row" key={p.id}>
-                  <span>{p.name[lang]}</span>
-                  <b>{formatPriceText(p, lang)}</b>
-                </div>
-              ))}
+              {matchedPrices.map((p) => {
+                const slug = SERVICE_LINK_MAP[p.id];
+                return (
+                  <div class="price-table-row" key={p.id}>
+                    {slug ? (
+                      <a
+                        href={'/' + lang + '/services/' + slug + '/'}
+                        style="text-decoration: underline; text-decoration-color: rgba(173,36,36,0.35); text-underline-offset: 3px;"
+                      >
+                        {p.name[lang]}
+                      </a>
+                    ) : (
+                      <span>{p.name[lang]}</span>
+                    )}
+                    <b>{formatPriceText(p, lang)}</b>
+                  </div>
+                );
+              })}
             </div>
           </div>
 

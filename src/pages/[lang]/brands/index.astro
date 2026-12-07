@@ -58,20 +58,28 @@ const breadcrumbs = buildBreadcrumbSchema([
               <div class="grid-3">
                 {regionBrands.map((brand) => (
                   <div class="card-light" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
-                    <div>
+                    <a href={getLocalizedPath(lang, 'brands/' + brand.slug)} style="display: block;">
                       <h3 style="font-size: 1.2rem; margin-bottom: 6px;">{brand.name}</h3>
                       <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">
                         {brand.popularModels.join(' · ')}
                       </p>
+                    </a>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                      <a
+                        href={getLocalizedPath(lang, 'brands/' + brand.slug)}
+                        class="btn btn-primary btn-sm"
+                      >
+                        {t.seoPages.openServiceLink}
+                      </a>
+                      <button
+                        type="button"
+                        class="btn btn-outline-dark btn-sm"
+                        data-open-booking="brand-hub-card"
+                        data-booking-detail={JSON.stringify({ brand: brand.name })}
+                      >
+                        {t.nav.bookBtn}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      class="btn btn-outline-dark btn-sm"
-                      data-open-booking="brand-hub-card"
-                      data-booking-detail={JSON.stringify({ brand: brand.name })}
-                    >
-                      {t.nav.bookBtn}: {brand.name}
-                    </button>
                   </div>
                 ))}
               </div>

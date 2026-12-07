@@ -25,18 +25,33 @@ const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
         <h4>{t.footer.servicesCol}</h4>
         <ul>
           <li><a href={getLocalizedPath(lang, 'services')}>{t.nav.services}</a></li>
-          <li><a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a></li>
+          <li><a href={getLocalizedPath(lang, 'services/cv-joint')}>ШРУС / CV Joint</a></li>
+          <li><a href={getLocalizedPath(lang, 'services/timing-chain')}>ГРМ / Timing Chain</a></li>
+          <li><a href={getLocalizedPath(lang, 'services/brake-discs-pads')}>Тормоза / Brakes</a></li>
+          <li><a href={getLocalizedPath(lang, 'services/heater-core')}>Печка / Heater Core</a></li>
           <li><a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a></li>
-          <li><a href={getLocalizedPath(lang) + '#symptoms'}>{t.symptoms.title}</a></li>
         </ul>
       </div>
 
       <div class="footer-col">
         <h4>{t.footer.brandsCol}</h4>
         <ul>
-          <li><a href={getLocalizedPath(lang, 'brands')}>Toyota · Lexus · Subaru</a></li>
-          <li><a href={getLocalizedPath(lang, 'brands')}>VW · Audi · Skoda · BMW</a></li>
-          <li><a href={getLocalizedPath(lang, 'brands')}>Hyundai · Kia · Ford</a></li>
+          <li>
+            <a href={getLocalizedPath(lang, 'brands/toyota')}>Toyota</a> ·{' '}
+            <a href={getLocalizedPath(lang, 'brands/lexus')}>Lexus</a> ·{' '}
+            <a href={getLocalizedPath(lang, 'brands/subaru')}>Subaru</a>
+          </li>
+          <li>
+            <a href={getLocalizedPath(lang, 'brands/volkswagen')}>VW</a> ·{' '}
+            <a href={getLocalizedPath(lang, 'brands/audi')}>Audi</a> ·{' '}
+            <a href={getLocalizedPath(lang, 'brands/bmw')}>BMW</a>
+          </li>
+          <li>
+            <a href={getLocalizedPath(lang, 'brands/hyundai')}>Hyundai</a> ·{' '}
+            <a href={getLocalizedPath(lang, 'brands/kia')}>Kia</a> ·{' '}
+            <a href={getLocalizedPath(lang, 'brands/ford')}>Ford</a>
+          </li>
+          <li><a href={getLocalizedPath(lang, 'brands')}>{t.nav.brands} (30+)</a></li>
           <li><a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin} ↗</a></li>
         </ul>
       </div>

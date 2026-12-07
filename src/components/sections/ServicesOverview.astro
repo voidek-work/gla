@@ -23,7 +23,11 @@ const topBrands = BRANDS_LIST.slice(0, 18);
     <div class="grid-4" style="margin-bottom: 24px;">
       {
         SERVICE_CLUSTERS.map((cluster) => (
-          <div class="card-light" style="display: flex; flex-direction: column; justify-content: space-between;">
+          <a
+            href={getLocalizedPath(lang, 'services') + '#cat-' + cluster.id}
+            class="card-light"
+            style="display: flex; flex-direction: column; justify-content: space-between;"
+          >
             <div>
               <div class="service-card-icon">
                 <img src={cluster.icon} alt="" loading="lazy" />
@@ -36,7 +40,7 @@ const topBrands = BRANDS_LIST.slice(0, 18);
                 <span class="price-tag">{part.trim()}</span>
               ))}
             </div>
-          </div>
+          </a>
         ))
       }
 
@@ -72,17 +76,15 @@ const topBrands = BRANDS_LIST.slice(0, 18);
       <div class="brands-wall">
         {
           topBrands.map((brand) => (
-            <button
-              type="button"
+            <a
+              href={getLocalizedPath(lang, 'brands/' + brand.slug)}
               class="brand-chip"
-              data-open-booking="brand-chip"
-              data-booking-detail={JSON.stringify({ brand: brand.name })}
             >
               <span>{brand.name}</span>
               <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">
                 {brand.popularModels.slice(0, 2).join(', ')}
               </span>
-            </button>
+            </a>
           ))
         }
       </div>

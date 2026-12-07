@@ -226,3 +226,58 @@ test.describe('CRO Interactive Flows & Widgets', () => {
     await expect(page.locator('.chat-window')).toBeVisible();
   });
 });
+
+test.describe('Stage 2 SEO Pages (Brands, Services, Targeted Combos)', () => {
+  const seoRoutes = [
+    { path: '/ru/brands/toyota/', expectedText: 'Toyota' },
+    { path: '/ka/brands/toyota/', expectedText: 'Toyota' },
+    { path: '/en/brands/toyota/', expectedText: 'Toyota' },
+    { path: '/ru/services/cv-joint/', expectedText: 'ШРУС' },
+    { path: '/ru/services/cylinder-head/', expectedText: '1200 ₾' },
+    { path: '/ru/repair/vag-timing-chain/', expectedText: '800' },
+  ];
+
+  for (const route of seoRoutes) {
+    test('renders SEO route ' + route.path + ' with charset, FAQPage JSON-LD, and no overflow', async ({
+      page,
+      request,
+    }) => {
+      const rawRes = await request.get(route.path);
+      expect(rawRes.status()).toBe(200);
+      const html = await rawRes.text();
+      expect(html.toLowerCase().indexOf('charset="utf-8"')).toBeLessThan(256);
+      expect(html).toContain('FAQPage');
+      expect(html).toContain('Service');
+
+      await page.goto(route.path, { waitUntil: 'networkidle' });
+      await expect(page.locator('main h1').first()).toBeVisible();
+      await expect(page.locator('main')).toContainText(route.expectedText);
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
+      );
+      expect(overflow).toBe(true);
+    });
+  }
+
+  test('brand page prefills BookingWidget with car make and preserves slug across language switch', async ({
+    page,
+  }) => {
+    await page.goto('/ru/brands/toyota/', { waitUntil: 'networkidle' });
+
+    await page.locator('[data-open-booking="brand-page"]').click();
+    const dialog = page.locator('.modal-dialog');
+    await expect(dialog).toBeVisible();
+
+    // Advance to Step 2 and check Toyota is prefilled
+    await dialog.locator('button', { hasText: 'Далее' }).click();
+    await expect(dialog.locator('input[placeholder="Например, Toyota"]')).toHaveValue('Toyota');
+    await dialog.locator('button[aria-label="Закрыть"]').click();
+
+    // Language switch on service node page preserves exact slug
+    await page.goto('/ru/services/cv-joint/', { waitUntil: 'networkidle' });
+    await page.locator('.lang-switcher a[data-set-lang="ka"]').click();
+    await expect(page).toHaveURL(/\/ka\/services\/cv-joint\/$/);
+    await expect(page.locator('main h1').first()).toContainText('ყუმბარის');
+  });
+});

@@ -1,0 +1,212 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import VinPartsBanner from '../../../components/sections/VinPartsBanner.astro';
+import FaqSection from '../../../components/sections/FaqSection.astro';
+import { formatPrice, getBuildData } from '../../../lib/crm-build';
+import { getDict, getLocalizedPath, isSupportedLang } from '../../../lib/i18n';
+import { buildBreadcrumbSchema, buildFaqSchema, buildServiceSchema } from '../../../lib/schema';
+import type { Lang } from '../../../lib/types';
+
+export async function getStaticPaths() {
+  const allBrands = await getCollection('brands');
+  return allBrands.map((entry) => ({
+    params: { lang: entry.data.lang, slug: entry.data.slugKey },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const lang: Lang = isSupportedLang(Astro.params.lang) ? Astro.params.lang : entry.data.lang;
+const t = getDict(lang);
+const { settings, prices } = await getBuildData();
+const { Content } = await render(entry);
+
+const allServices = await getCollection('services', (s) => s.data.lang === lang);
+const allCombos = await getCollection('combos', (c) => c.data.lang === lang && c.data.brandSlug === entry.data.slugKey);
+
+const brandPrices = prices.items.filter((p) => entry.data.crmPriceIds.includes(p.id));
+const linkedServices = allServices.filter((s) => entry.data.featuredServices.includes(s.data.slugKey));
+
+const subPath = 'brands/' + entry.data.slugKey;
+const pageUrl = 'https://sto-batumi.ge' + getLocalizedPath(lang, subPath);
+
+const vinPreset =
+  lang === 'ka'
+    ? 'გამარჯობა! მინდა ნაწილების შერჩევა ' + entry.data.brandName + '-სთვის VIN კოდით: '
+    : lang === 'en'
+      ? 'Hello! Need VIN spare parts matching for ' + entry.data.brandName + ': '
+      : 'Здравствуйте! Подберите запчасти по VIN для ' + entry.data.brandName + ': ';
+
+const extraSchema = [
+  buildBreadcrumbSchema([
+    { name: 'Georgia Like Auto', url: 'https://sto-batumi.ge' + getLocalizedPath(lang) },
+    { name: t.nav.brands, url: 'https://sto-batumi.ge' + getLocalizedPath(lang, 'brands') },
+    { name: entry.data.brandName, url: pageUrl },
+  ]),
+  buildServiceSchema({
+    name: entry.data.h1,
+    description: entry.data.description,
+    url: pageUrl,
+    prices: brandPrices,
+    settings,
+  }),
+  buildFaqSchema(entry.data.faq),
+];
+---
+
+<BaseLayout
+  lang={lang}
+  title={entry.data.title}
+  description={entry.data.description}
+  subPath={subPath}
+  settings={settings}
+  prices={prices}
+  extraSchema={extraSchema}
+>
+  <section class="section section-dark" style="padding: 52px 0;">
+    <div class="container">
+      <div class="breadcrumbs">
+        <a href={getLocalizedPath(lang)}>Georgia Like Auto</a>
+        <span>/</span>
+        <a href={getLocalizedPath(lang, 'brands')}>{t.nav.brands}</a>
+        <span>/</span>
+        <span>{entry.data.brandName}</span>
+      </div>
+
+      <div class="eyebrow">{t.servicesSection.regionLabels[entry.data.region]}</div>
+      <h1 style="font-size: clamp(1.85rem, 3.6vw, 2.75rem); color: #fff; max-width: 820px;">
+        {entry.data.h1}
+      </h1>
+      <p style="max-width: 720px; color: #d0d5df; margin: 0 0 20px; font-size: 1.05rem;">
+        {entry.data.lead}
+      </p>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px;">
+        {
+          entry.data.popularModels.map((model) => (
+            <span
+              style="padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); font-size: 0.84rem; font-weight: 600; color: #f4f5f7;"
+            >
+              {entry.data.brandName} {model}
+            </span>
+          ))
+        }
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-open-booking="brand-page"
+          data-booking-detail={JSON.stringify({ brand: entry.data.brandName })}
+        >
+          {t.seoPages.bookCtaPrefix} {entry.data.brandName}
+        </button>
+        <button
+          type="button"
+          class="btn btn-wa"
+          data-open-chat="brand-vin"
+          data-chat-prefill={vinPreset}
+        >
+          {t.seoPages.vinCtaPrefix} ({entry.data.brandName})
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-muted">
+    <div class="container">
+      <h2 style="font-size: clamp(1.5rem, 2.8vw, 2.1rem); margin-bottom: 22px;">
+        {t.seoPages.commonIssuesTitle}
+      </h2>
+      <div class="grid-3">
+        {
+          entry.data.commonIssues.map((issue) => (
+            <div class="card-light">
+              <h3 style="font-size: 1.08rem; margin-bottom: 8px;">{issue.title}</h3>
+              <p style="margin: 0; font-size: 0.92rem; color: var(--text-muted);">{issue.detail}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container">
+      <div class="grid-2" style="gap: 32px; align-items: start;">
+        <div class="card-light">
+          <h2 style="font-size: 1.35rem; margin-bottom: 6px;">{t.seoPages.pricesTitle}</h2>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin: 0 0 14px;">{t.seoPages.pricesNote}</p>
+          <div>
+            {
+              brandPrices.map((p) => (
+                <div class="price-table-row">
+                  <span>{p.name[lang]}</span>
+                  <b>{formatPrice(p, lang)}</b>
+                </div>
+              ))
+            }
+          </div>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            style="margin-top: 18px;"
+            data-open-booking="brand-price-box"
+            data-booking-detail={JSON.stringify({ brand: entry.data.brandName, serviceIds: entry.data.crmPriceIds.slice(0, 1) })}
+          >
+            {t.seoPages.bookCtaPrefix} {entry.data.brandName}
+          </button>
+        </div>
+
+        <div class="seo-prose">
+          <Content />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-muted" style="padding: 48px 0;">
+    <div class="container">
+      <h2 style="font-size: 1.45rem; margin-bottom: 18px;">{t.seoPages.featuredServicesTitle}</h2>
+      <div class="grid-3" style="margin-bottom: 28px;">
+        {
+          linkedServices.map((svc) => (
+            <a
+              href={getLocalizedPath(lang, 'services/' + svc.data.slugKey)}
+              class="card-light"
+              style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;"
+            >
+              <div>
+                <h3 style="font-size: 1.05rem; margin-bottom: 6px;">{svc.data.h1}</h3>
+                <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">{svc.data.lead}</p>
+              </div>
+              <span style="font-size: 0.86rem; font-weight: 700; color: var(--accent);">
+                {t.seoPages.openServiceLink}
+              </span>
+            </a>
+          ))
+        }
+      </div>
+
+      {
+        allCombos.length > 0 && (
+          <div>
+            <h3 style="font-size: 1.2rem; margin-bottom: 12px;">{t.seoPages.targetedCombosTitle}</h3>
+            <div class="link-chips">
+              {allCombos.map((c) => (
+                <a href={getLocalizedPath(lang, 'repair/' + c.data.slugKey)} class="link-chip">
+                  {c.data.h1} →
+                </a>
+              ))}
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <VinPartsBanner lang={lang} settings={settings} />
+  <FaqSection title={t.seoPages.faqTitle} items={entry.data.faq} />
+</BaseLayout>

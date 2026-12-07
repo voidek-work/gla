@@ -1,4 +1,5 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import VinPartsBanner from '../../../components/sections/VinPartsBanner.astro';
 import { formatPrice, getBuildData } from '../../../lib/crm-build';
@@ -14,6 +15,9 @@ export function getStaticPaths() {
 const lang: Lang = isSupportedLang(Astro.params.lang) ? Astro.params.lang : 'ru';
 const t = getDict(lang);
 const { settings, prices } = await getBuildData();
+
+const serviceEntries = await getCollection('services', (s) => s.data.lang === lang);
+const comboEntries = await getCollection('combos', (c) => c.data.lang === lang);
 
 const breadcrumbs = buildBreadcrumbSchema([
   { name: 'Georgia Like Auto', url: 'https://sto-batumi.ge' + getLocalizedPath(lang) },
@@ -46,50 +50,76 @@ const breadcrumbs = buildBreadcrumbSchema([
   </section>
 
   <section class="section section-light">
-    <div class="container">
-      <div class="grid-2" style="gap: 24px;">
-        {
-          SERVICE_CLUSTERS.map((cluster) => {
-            const clusterItems = prices.items.filter((i) => i.category === cluster.id);
-            return (
-              <div class="card-light">
-                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-                  <div class="service-card-icon" style="margin-bottom: 0;">
-                    <img src={cluster.icon} alt="" loading="lazy" />
-                  </div>
-                  <div>
-                    <h2 style="font-size: 1.25rem; margin: 0;">{cluster.title[lang]}</h2>
-                    <span style="font-size: 0.85rem; color: var(--text-muted);">{cluster.examples[lang]}</span>
-                  </div>
+    <div class="container" style="display: flex; flex-direction: column; gap: 40px;">
+      {
+        SERVICE_CLUSTERS.map((cluster) => {
+          const nodes = serviceEntries.filter((s) => s.data.category === cluster.id);
+          return (
+            <div id={'cat-' + cluster.id} style="scroll-margin-top: 84px;">
+              <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                <div class="service-card-icon" style="margin-bottom: 0;">
+                  <img src={cluster.icon} alt="" loading="lazy" />
                 </div>
-                <p style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 16px;">
-                  {cluster.description[lang]}
-                </p>
-
-                <div style="margin-bottom: 16px;">
-                  {clusterItems.map((item) => (
-                    <div class="price-table-row">
-                      <span>{item.name[lang]}</span>
-                      <b>{formatPrice(item, lang)}</b>
-                    </div>
-                  ))}
+                <div>
+                  <h2 style="font-size: 1.4rem; margin: 0;">{cluster.title[lang]}</h2>
+                  <p style="margin: 2px 0 0; font-size: 0.9rem; color: var(--text-muted);">
+                    {cluster.description[lang]}
+                  </p>
                 </div>
-
-                <button
-                  type="button"
-                  class="btn btn-outline-dark btn-sm"
-                  data-open-booking="services-hub-card"
-                  data-booking-detail={JSON.stringify({
-                    serviceIds: clusterItems.slice(0, 1).map((i) => i.id),
-                  })}
-                >
-                  {t.nav.bookBtn}
-                </button>
               </div>
-            );
-          })
-        }
-      </div>
+
+              <div class="grid-3">
+                {nodes.map((node) => {
+                  const firstPrice = prices.items.find((p) => node.data.crmPriceIds.includes(p.id));
+                  return (
+                    <a
+                      href={getLocalizedPath(lang, 'services/' + node.data.slugKey)}
+                      class="card-light"
+                      style="display: flex; flex-direction: column; justify-content: space-between; gap: 12px;"
+                    >
+                      <div>
+                        <h3 style="font-size: 1.06rem; margin-bottom: 6px;">{node.data.h1}</h3>
+                        <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">{node.data.lead}</p>
+                      </div>
+                      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                        {firstPrice && <span class="price-tag">{formatPrice(firstPrice, lang)}</span>}
+                        <span style="font-size: 0.84rem; font-weight: 700; color: var(--accent);">
+                          {t.seoPages.openServiceLink}
+                        </span>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })
+      }
+
+      {
+        comboEntries.length > 0 && (
+          <div>
+            <h2 style="font-size: 1.45rem; margin-bottom: 16px;">{t.seoPages.targetedCombosTitle}</h2>
+            <div class="grid-3">
+              {comboEntries.map((combo) => (
+                <a
+                  href={getLocalizedPath(lang, 'repair/' + combo.data.slugKey)}
+                  class="card-light"
+                  style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;"
+                >
+                  <div>
+                    <h3 style="font-size: 1.05rem; margin-bottom: 6px;">{combo.data.h1}</h3>
+                    <p style="margin: 0; font-size: 0.86rem; color: var(--text-muted);">{combo.data.lead}</p>
+                  </div>
+                  <span style="font-size: 0.84rem; font-weight: 700; color: var(--accent);">
+                    {t.seoPages.openServiceLink}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        )
+      }
     </div>
   </section>
 

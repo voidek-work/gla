@@ -1,4 +1,4 @@
-import type { Lang, SiteSettings } from './types';
+import type { Lang, PriceItem, SiteSettings } from './types';
 
 export function buildAutoRepairSchema(settings: SiteSettings, lang: Lang): Record<string, unknown> {
   const descriptions: Record<Lang, string> = {
@@ -59,6 +59,67 @@ export function buildBreadcrumbSchema(items: Array<{ name: string; url: string }
       position: idx + 1,
       name: item.name,
       item: item.url,
+    })),
+  };
+}
+
+export function buildServiceSchema({
+  name,
+  description,
+  url,
+  prices,
+  settings,
+}: {
+  name: string;
+  description: string;
+  url: string;
+  prices: PriceItem[];
+  settings: SiteSettings;
+}): Record<string, unknown> {
+  const validPrices = prices.filter((p) => p.priceMin > 0);
+  const lowPrice = validPrices.length > 0 ? Math.min(...validPrices.map((p) => p.priceMin)) : undefined;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name,
+    description,
+    url,
+    serviceType: name,
+    areaServed: {
+      '@type': 'City',
+      name: 'Batumi',
+    },
+    provider: {
+      '@type': 'AutoRepair',
+      name: 'Georgia Like Auto',
+      telephone: settings.phone,
+      address: settings.address,
+    },
+    ...(lowPrice
+      ? {
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'GEL',
+            price: String(lowPrice),
+            availability: 'https://schema.org/InStock',
+          },
+        }
+      : {}),
+  };
+}
+
+export function buildFaqSchema(faq: Array<{ q: string; a: string }>): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
     })),
   };
 }
