@@ -36,7 +36,7 @@ test.describe('UTF-8 prescan, SEO tags, and multilingual rendering', () => {
       expect(rawHtml).toContain('106242234');
       expect(rawHtml).toContain('1623774355352228');
 
-      await page.goto(loc.path, { waitUntil: 'networkidle' });
+      await page.goto(loc.path, { waitUntil: 'load' });
       const htmlLang = await page.locator('html').getAttribute('lang');
       expect(htmlLang).toBe(loc.expectedLang);
 
@@ -63,7 +63,7 @@ test.describe('Responsive layout and navigation', () => {
       { width: 1024, height: 768 },
     ]) {
       await page.setViewportSize(vp);
-      await page.goto('/ru/', { waitUntil: 'networkidle' });
+      await page.goto('/ru/', { waitUntil: 'load' });
 
       const metrics = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -89,7 +89,7 @@ test.describe('Responsive layout and navigation', () => {
 
     // Verify laptop hero fills 1366x768 viewport cleanly, calculator is sticky, and promo tiles align side-by-side
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto('/ru/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/', { waitUntil: 'load' });
     await expect(page.locator('#promotions-list .promo-tile-offer [data-open-booking="promo-card"]')).toBeVisible();
 
     const layoutMetrics = await page.evaluate(() => {
@@ -127,7 +127,7 @@ test.describe('Responsive layout and navigation', () => {
       await expect(page.locator('main h1').first()).toBeVisible();
     }
 
-    await page.goto('/ru/prices/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/prices/', { waitUntil: 'load' });
     await page.locator('.lang-switcher a[data-set-lang="en"]').click();
     await expect(page).toHaveURL(/\/en\/prices\/$/);
     await expect(page.locator('main h1').first()).toContainText('Maintenance & Repair Calculator');
@@ -136,7 +136,7 @@ test.describe('Responsive layout and navigation', () => {
 
 test.describe('CRO Interactive Flows & Widgets', () => {
   test('SymptomChecker switches symptoms and opens BookingWidget with context', async ({ page }) => {
-    await page.goto('/ru/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/', { waitUntil: 'load' });
 
     const heaterTab = page.locator('.symptom-pill', { hasText: 'Плохо греет печка' });
     await heaterTab.click();
@@ -148,7 +148,7 @@ test.describe('CRO Interactive Flows & Widgets', () => {
   });
 
   test('PriceCalculator computes total and transfers items to BookingWidget', async ({ page }) => {
-    await page.goto('/ru/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/', { waitUntil: 'load' });
 
     const calcTotal = page.locator('.calc-total-num');
     await expect(calcTotal).toContainText('40 ₾');
@@ -163,7 +163,7 @@ test.describe('CRO Interactive Flows & Widgets', () => {
   });
 
   test('BookingWidget completes streamlined 2-step booking flow against backend API', async ({ page }) => {
-    await page.goto('/ru/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/', { waitUntil: 'load' });
 
     await page.locator('header [data-open-booking="header"]').click();
     const dialog = page.locator('.modal-dialog');
@@ -186,7 +186,7 @@ test.describe('CRO Interactive Flows & Widgets', () => {
   });
 
   test('WhatsAppChatWidget sends message and receives live SSE manager reply', async ({ page }) => {
-    await page.goto('/ru/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/', { waitUntil: 'load' });
 
     await page.locator('.chat-launcher-btn').click();
     const chatWin = page.locator('.chat-window');
@@ -213,7 +213,7 @@ test.describe('CRO Interactive Flows & Widgets', () => {
   });
 
   test('Second Opinion CTA auto-expands chat textarea for long prefilled text', async ({ page }) => {
-    await page.goto('/ru/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/', { waitUntil: 'load' });
     await page.locator('[data-open-chat="second-opinion"]').click();
 
     const textarea = page.locator('.chat-window textarea');
@@ -226,7 +226,7 @@ test.describe('CRO Interactive Flows & Widgets', () => {
 
   test('Mobile Sticky Bar works at 390x844', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/ru/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/', { waitUntil: 'load' });
 
     const sticky = page.locator('.sticky-mobile-bar');
     await expect(sticky).toBeVisible();
@@ -258,7 +258,7 @@ test.describe('Stage 2 SEO Pages (Brands, Services, Targeted Combos)', () => {
       expect(html).toContain('FAQPage');
       expect(html).toContain('Service');
 
-      await page.goto(route.path, { waitUntil: 'networkidle' });
+      await page.goto(route.path, { waitUntil: 'load' });
       await expect(page.locator('main h1').first()).toBeVisible();
       await expect(page.locator('main')).toContainText(route.expectedText);
 
@@ -272,7 +272,7 @@ test.describe('Stage 2 SEO Pages (Brands, Services, Targeted Combos)', () => {
   test('brand page prefills BookingWidget with car make and preserves slug across language switch', async ({
     page,
   }) => {
-    await page.goto('/ru/brands/toyota/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/brands/toyota/', { waitUntil: 'load' });
 
     await page.locator('[data-open-booking="brand-page"]').click();
     const dialog = page.locator('.modal-dialog');
@@ -284,7 +284,7 @@ test.describe('Stage 2 SEO Pages (Brands, Services, Targeted Combos)', () => {
     await dialog.locator('button[aria-label="Закрыть"]').click();
 
     // Language switch on service node page preserves exact slug
-    await page.goto('/ru/services/cv-joint/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/services/cv-joint/', { waitUntil: 'load' });
     await page.locator('.lang-switcher a[data-set-lang="ka"]').click();
     await expect(page).toHaveURL(/\/ka\/services\/cv-joint\/$/);
     await expect(page.locator('main h1').first()).toContainText('ყუმბარის');
@@ -293,7 +293,7 @@ test.describe('Stage 2 SEO Pages (Brands, Services, Targeted Combos)', () => {
   test('preserves brand context when navigating from brand page to dedicated combo or service page', async ({
     page,
   }) => {
-    await page.goto('/ru/brands/toyota/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/brands/toyota/', { waitUntil: 'load' });
 
     await expect(page.locator('main')).toContainText('Востребованные услуги для Toyota');
 
@@ -308,7 +308,7 @@ test.describe('Stage 2 SEO Pages (Brands, Services, Targeted Combos)', () => {
     await expect(page.locator('main h1').first()).toContainText('Toyota');
 
     // Featured service without a dedicated combo carries ?brand=toyota to /services/
-    await page.goto('/ru/brands/toyota/', { waitUntil: 'networkidle' });
+    await page.goto('/ru/brands/toyota/', { waitUntil: 'load' });
     const svcLink = page.locator('a[href="/ru/services/complex-diagnostics/?brand=toyota"]');
     await expect(svcLink).toBeVisible();
     await svcLink.click();
