@@ -35,12 +35,24 @@ const workshopSpecs =
 
   <div class="container section-content-z hero-shell">
     <div class="hero-layout">
-      <div class="slot-pill" id="hero-slot-pill" data-prefix={t.hero.badgeSlotAvailable} data-fallback={t.hero.badgeSlotTomorrow}>
-        <span class="slot-dot"></span>
-        <span id="hero-slot-text">{t.hero.badgeSlotLoading}</span>
+      <button
+        type="button"
+        class="slot-pill"
+        id="hero-slot-pill"
+        data-open-booking="hero-slot"
+        data-prefix={t.hero.badgeSlotAvailable}
+        data-fallback={t.hero.badgeSlotTomorrow}
+      >
+        <svg class="slot-clock" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" stroke="rgba(52, 211, 153, 0.32)" stroke-width="1.4"></circle>
+          <circle class="slot-clock-arc" cx="8" cy="8" r="6.25" stroke="#34d399" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="14 26"></circle>
+          <line x1="8" y1="8" x2="8" y2="5.1" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"></line>
+          <line class="slot-clock-hand" x1="8" y1="8" x2="10.8" y2="8" stroke="#34d399" stroke-width="1.4" stroke-linecap="round"></line>
+        </svg>
+        <span class="slot-pill-time" id="hero-slot-text">{t.hero.badgeSlotLoading}</span>
         <span class="slot-pill-sep" aria-hidden="true">/</span>
         <span class="slot-pill-spec mono-code">{workshopSpecs} · GEL ₾</span>
-      </div>
+      </button>
 
       <h1 class="hero-title">{t.hero.title}</h1>
       <p class="hero-subtitle">{t.hero.subtitle}</p>

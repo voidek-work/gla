@@ -515,6 +515,9 @@ h4 {
 }
 
 .slot-pill {
+  appearance: none;
+  cursor: pointer;
+  text-align: left;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -533,6 +536,18 @@ h4 {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   margin-bottom: 14px;
+}
+
+.slot-pill-time {
+  text-decoration: underline;
+  text-decoration-color: rgba(52, 211, 153, 0.35);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.18s ease, color 0.18s ease;
+}
+
+.slot-pill:hover .slot-pill-time {
+  color: #ffffff;
+  text-decoration-color: rgba(52, 211, 153, 0.85);
 }
 
 .slot-pill-sep {
@@ -554,8 +569,32 @@ h4 {
   }
 }
 
-@keyframes gla-slot-pulse {
+@keyframes gla-clock-spin {
+  from {
+    transform: rotate(0deg);
+  }
 
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.slot-clock {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.slot-clock-arc {
+  transform-origin: 8px 8px;
+  animation: gla-clock-spin 8s linear infinite;
+}
+
+.slot-clock-hand {
+  transform-origin: 8px 8px;
+  animation: gla-clock-spin 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes gla-slot-pulse {
   0%,
   100% {
     box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.28);
@@ -2101,6 +2140,8 @@ h4 {
 @media (prefers-reduced-motion: reduce) {
 
   .slot-dot,
+  .slot-clock-arc,
+  .slot-clock-hand,
   .scroll-progress-bar,
   .reveal-card,
   .section-header,
