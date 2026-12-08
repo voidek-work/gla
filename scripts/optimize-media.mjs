@@ -8,6 +8,8 @@ const rootDir = path.resolve(__dirname, '..');
 const rawDir = path.join(rootDir, 'raw-video');
 const videoOutDir = path.join(rootDir, 'public', 'video');
 const postersDir = path.join(rootDir, 'public', 'img', 'posters');
+const creativesDir = path.join(rootDir, 'public', 'img', 'creatives');
+const force = process.argv.includes('--force');
 
 const SLOTS = [
   { slot: 'hero', maxWidth: 1920, crfMp4: 20, crfWebm: 25, cropBottomPct: 0.12 },
@@ -59,6 +61,21 @@ for (const cfg of SLOTS) {
   const mp4Out = path.join(videoOutDir, cfg.slot + '.mp4');
   const webmOut = path.join(videoOutDir, cfg.slot + '.webm');
   const posterOut = path.join(videoOutDir, cfg.slot + '-poster.webp');
+
+  const inputMtime = fs.statSync(input).mtimeMs;
+  const outputsExist =
+    fs.existsSync(mp4Out) && fs.existsSync(webmOut) && fs.existsSync(posterOut);
+  const oldestOutputMtime = outputsExist
+    ? Math.min(
+        fs.statSync(mp4Out).mtimeMs,
+        fs.statSync(webmOut).mtimeMs,
+        fs.statSync(posterOut).mtimeMs
+      )
+    : 0;
+  if (!force && outputsExist && oldestOutputMtime >= inputMtime) {
+    console.log('[media:optimize] Skipping unchanged video ' + cfg.slot);
+    continue;
+  }
 
   console.log('[media:optimize] Encoding ' + cfg.slot + ' from ' + path.basename(input) + '...');
 
@@ -115,7 +132,9 @@ if (fs.existsSync(postersDir)) {
     const srcPath = path.join(postersDir, file);
     const webpPath = path.join(postersDir, file.replace(/\.(jpg|jpeg|png)$/i, '.webp'));
     const needsBuild =
-      !fs.existsSync(webpPath) || fs.statSync(srcPath).mtimeMs > fs.statSync(webpPath).mtimeMs;
+      force ||
+      !fs.existsSync(webpPath) ||
+      fs.statSync(srcPath).mtimeMs > fs.statSync(webpPath).mtimeMs;
     if (!needsBuild) continue;
 
     console.log('[media:optimize] Converting poster ' + file + ' -> ' + path.basename(webpPath));
@@ -124,10 +143,57 @@ if (fs.existsSync(postersDir)) {
   }
 }
 
+let convertedCreatives = 0;
+if (fs.existsSync(creativesDir)) {
+  for (const file of fs.readdirSync(creativesDir)) {
+    if (!/\.(png|jpe?g)$/i.test(file)) continue;
+    const srcPath = path.join(creativesDir, file);
+    const webpPath = path.join(creativesDir, file.replace(/\.(png|jpe?g)$/i, '.webp'));
+    const needsBuild =
+      force ||
+      !fs.existsSync(webpPath) ||
+      fs.statSync(srcPath).mtimeMs > fs.statSync(webpPath).mtimeMs;
+    if (!needsBuild) continue;
+
+    console.log('[media:optimize] Optimizing creative ' + file + ' -> ' + path.basename(webpPath));
+    runFfmpeg([
+      '-i',
+      srcPath,
+      '-vf',
+      "scale='min(800,iw)':-1:flags=lanczos",
+      '-c:v',
+      'libwebp',
+      '-lossless',
+      '0',
+      '-q:v',
+      '85',
+      '-compression_level',
+      '6',
+      '-pix_fmt',
+      'yuva420p',
+      webpPath,
+    ]);
+    const beforeKb = Math.round(fs.statSync(srcPath).size / 1024);
+    const afterKb = Math.round(fs.statSync(webpPath).size / 1024);
+    console.log(
+      '[media:optimize] Creative ' +
+        path.basename(webpPath) +
+        ': ' +
+        beforeKb +
+        ' KB -> ' +
+        afterKb +
+        ' KB'
+    );
+    convertedCreatives++;
+  }
+}
+
 console.log(
   '[media:optimize] Done: ' +
     processedVideos +
     ' video slot(s) encoded to public/video/, ' +
     convertedPosters +
-    ' static poster(s) converted to WebP.'
+    ' static poster(s) converted to WebP, ' +
+    convertedCreatives +
+    ' creative(s) compressed to WebP.'
 );
