@@ -33,110 +33,98 @@ const workshopSpecs =
     eager={true}
   />
 
-  <div class="container section-content-z">
-    <div class="hero-grid">
-      <div class="hero-layout">
-        <div class="slot-pill" id="hero-slot-pill" data-prefix={t.hero.badgeSlotAvailable} data-fallback={t.hero.badgeSlotTomorrow}>
-          <span class="slot-dot"></span>
-          <span id="hero-slot-text">{t.hero.badgeSlotLoading}</span>
+  <div class="container section-content-z hero-shell">
+    <div class="hero-layout">
+      <div class="slot-pill" id="hero-slot-pill" data-prefix={t.hero.badgeSlotAvailable} data-fallback={t.hero.badgeSlotTomorrow}>
+        <span class="slot-dot"></span>
+        <span id="hero-slot-text">{t.hero.badgeSlotLoading}</span>
+        <span class="slot-pill-sep" aria-hidden="true"></span>
+        <span class="slot-pill-spec mono-code">{workshopSpecs}</span>
+        <span class="hero-status-tag">GEL ₾</span>
+      </div>
+
+      <h1 class="hero-title">{t.hero.title}</h1>
+      <p class="hero-subtitle">{t.hero.subtitle}</p>
+
+      <div class="hero-ctas">
+        <button type="button" class="btn btn-primary" data-open-booking="hero">
+          {t.hero.ctaBook}
+        </button>
+        <button
+          type="button"
+          class="btn btn-wa"
+          data-open-chat="hero-vin"
+          data-chat-prefill={vinPreset}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+          <span>{t.hero.ctaVin}</span>
+        </button>
+      </div>
+
+      <button type="button" class="hero-offer-badge" data-open-booking="hero-offer">
+        <span class="hero-offer-tag">0 ₾</span>
+        <span class="hero-offer-text">{t.hero.offerBadge}</span>
+        <span class="hero-offer-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    <div class="hero-glass-dock">
+      <div class="hero-location-bar">
+        <div class="hero-location-main">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <a href="#contacts" class="hero-address-link">{settings.address}</a>
+          <span class="hero-hours-sep" aria-hidden="true">·</span>
+          <span class="hero-hours-text">{settings.workingHours.label[lang]}</span>
         </div>
-
-        <h1 class="hero-title">{t.hero.title}</h1>
-        <p class="hero-subtitle">{t.hero.subtitle}</p>
-
-        <div class="hero-ctas">
-          <button type="button" class="btn btn-primary" data-open-booking="hero">
-            {t.hero.ctaBook}
-          </button>
+        <div class="hero-location-actions">
+          <a
+            href="https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hero-map-pill"
+            data-track="route_click"
+          >
+            {t.hero.mapGoogle} ↗
+          </a>
+          <a
+            href="https://yandex.ru/maps/?pt=41.6104269,41.6256318&z=16&l=map"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hero-map-pill"
+            data-track="route_click"
+          >
+            {t.hero.mapYandex} ↗
+          </a>
           <button
             type="button"
-            class="btn btn-wa"
-            data-open-chat="hero-vin"
-            data-chat-prefill={vinPreset}
+            class="hero-map-pill"
+            id="hero-copy-address"
+            data-address={settings.address}
+            data-copy-label={t.hero.copyAddress}
+            data-copied-label={t.hero.copiedAddress}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-            </svg>
-            <span>{t.hero.ctaVin}</span>
+            {t.hero.copyAddress}
           </button>
-        </div>
-
-        <div class="hero-offer-badge">
-          <span>⚡</span>
-          <span>{t.hero.offerBadge}</span>
-        </div>
-
-        <div class="hero-location-bar">
-          <div class="hero-location-main">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-              <circle cx="12" cy="10" r="3"></circle>
-            </svg>
-            <a href="#contacts" class="hero-address-link">{settings.address}</a>
-            <span class="hero-hours-sep" aria-hidden="true">·</span>
-            <span class="hero-hours-text">{settings.workingHours.label[lang]}</span>
-          </div>
-          <div class="hero-location-actions">
-            <a
-              href="https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="hero-map-pill"
-              data-track="route_click"
-            >
-              {t.hero.mapGoogle} ↗
-            </a>
-            <a
-              href="https://yandex.ru/maps/?pt=41.6104269,41.6256318&z=16&l=map"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="hero-map-pill"
-              data-track="route_click"
-            >
-              {t.hero.mapYandex} ↗
-            </a>
-            <button
-              type="button"
-              class="hero-map-pill"
-              id="hero-copy-address"
-              data-address={settings.address}
-              data-copy-label={t.hero.copyAddress}
-              data-copied-label={t.hero.copiedAddress}
-            >
-              {t.hero.copyAddress}
-            </button>
-          </div>
         </div>
       </div>
 
-      <aside class="hero-bento-panel" aria-label="Workshop telemetry">
-        <div class="hero-bento-top">
-          <span class="mono-code">BATUMI // 41.6256° N</span>
-          <svg class="hero-blueprint-mini" width="36" height="24" viewBox="0 0 36 24" fill="none" aria-hidden="true">
-            <rect x="2" y="4" width="32" height="16" rx="2" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-            <path d="M12 4V20M2 12H34" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
-            <rect x="12" y="12" width="10" height="8" fill="rgba(193,31,31,0.45)"/>
-          </svg>
-        </div>
-
-        <div class="hero-trust-row hero-bento-grid">
-          {
-            t.hero.trustItems.map((item, idx) => (
-              <div class="hero-kpi">
-                <div class="hero-kpi-value">
-                  {idx === 1 ? settings.stats.repairsCount.toLocaleString('en-US') + '+' : item.value}
-                </div>
-                <div class="hero-kpi-label">{item.label}</div>
+      <div class="hero-dock-kpis" aria-label="Workshop telemetry">
+        {
+          t.hero.trustItems.map((item, idx) => (
+            <div class="hero-kpi">
+              <div class="hero-kpi-value">
+                {idx === 1 ? settings.stats.repairsCount.toLocaleString('en-US') + '+' : item.value}
               </div>
-            ))
-          }
-        </div>
-
-        <div class="hero-bento-foot">
-          <span class="mono-code">{workshopSpecs}</span>
-          <span class="hero-status-tag">GEL ₾</span>
-        </div>
-      </aside>
+              <div class="hero-kpi-label">{item.label}</div>
+            </div>
+          ))
+        }
+      </div>
     </div>
   </div>
 </section>

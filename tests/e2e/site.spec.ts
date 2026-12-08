@@ -85,6 +85,18 @@ test.describe('Responsive layout and navigation', () => {
       const locBox = await locationBar.boundingBox();
       expect(locBox).not.toBeNull();
       expect(locBox!.y + locBox!.height).toBeLessThanOrEqual(vp.height);
+
+      const glassDock = page.locator('.hero-glass-dock');
+      const dockBox = await glassDock.boundingBox();
+      expect(dockBox).not.toBeNull();
+      const kpis = glassDock.locator('.hero-kpi');
+      const kpiCount = await kpis.count();
+      expect(kpiCount).toBe(4);
+      for (let i = 0; i < kpiCount; i++) {
+        const kpiBox = await kpis.nth(i).boundingBox();
+        expect(kpiBox).not.toBeNull();
+        expect(kpiBox!.x + kpiBox!.width).toBeLessThanOrEqual(dockBox!.x + dockBox!.width + 1);
+      }
     }
 
     // Verify laptop hero fills 1366x768 viewport cleanly, calculator is sticky, and promo tiles align side-by-side
