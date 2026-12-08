@@ -1,5 +1,6 @@
 ---
 import VideoBackground from '../common/VideoBackground.astro';
+import { resolveCreativeAsset } from '../../lib/creatives';
 import { getDict } from '../../lib/i18n';
 import type { Lang, SiteSettings } from '../../lib/types';
 
@@ -10,6 +11,7 @@ interface Props {
 
 const { lang, settings } = Astro.props;
 const t = getDict(lang);
+const vinCreative = resolveCreativeAsset('vin-parts');
 const vinPreset =
   lang === 'ka'
     ? 'გამარჯობა! გთხოვთ შემირჩიოთ ნაწილები VIN კოდით: '
@@ -26,45 +28,53 @@ const vinPreset =
   />
 
   <div class="container section-content-z">
-    <div style="max-width: 720px;">
-      <div class="eyebrow">{t.vinParts.eyebrow}</div>
-      <h2 style="font-size: clamp(1.75rem, 3.2vw, 2.5rem); color: #fff; margin-bottom: 14px;">
-        {t.vinParts.title}
-      </h2>
-      <p style="font-size: 1.05rem; color: #d0d5df; margin: 0 0 22px;">
-        {t.vinParts.subtitle}
-      </p>
+    <div class={vinCreative ? 'vin-parts-layout' : ''}>
+      <div style="max-width: 720px;">
+        <div class="eyebrow">{t.vinParts.eyebrow}</div>
+        <h2 style="font-size: clamp(1.75rem, 3.2vw, 2.5rem); color: #fff; margin-bottom: 14px;">
+          {t.vinParts.title}
+        </h2>
+        <p style="font-size: 1.05rem; color: #d0d5df; margin: 0 0 22px;">
+          {t.vinParts.subtitle}
+        </p>
 
-      <ul style="list-style: none; padding: 0; margin: 0 0 28px; display: flex; flex-direction: column; gap: 10px;">
-        {
-          t.vinParts.bullets.map((b) => (
-            <li style="display: flex; align-items: center; gap: 10px; font-size: 0.96rem; color: #f4f5f7;">
-              <span style="color: var(--wa-green); font-weight: 800;">✓</span>
-              <span>{b}</span>
-            </li>
-          ))
-        }
-      </ul>
+        <ul style="list-style: none; padding: 0; margin: 0 0 28px; display: flex; flex-direction: column; gap: 10px;">
+          {
+            t.vinParts.bullets.map((b) => (
+              <li style="display: flex; align-items: center; gap: 10px; font-size: 0.96rem; color: #f4f5f7;">
+                <span style="color: var(--wa-green); font-weight: 800;">✓</span>
+                <span>{b}</span>
+              </li>
+            ))
+          }
+        </ul>
 
-      <div style="display: flex; flex-wrap: wrap; gap: 12px;">
-        <a
-          href={settings.partsSiteUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-primary"
-          data-track="vin_parts_click"
-        >
-          {t.vinParts.ctaSite}
-        </a>
-        <button
-          type="button"
-          class="btn btn-outline-light"
-          data-open-chat="vin-parts-banner"
-          data-chat-prefill={vinPreset}
-        >
-          💬 {t.vinParts.ctaChat}
-        </button>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+          <a
+            href={settings.partsSiteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary"
+            data-track="vin_parts_click"
+          >
+            {t.vinParts.ctaSite}
+          </a>
+          <button
+            type="button"
+            class="btn btn-outline-light"
+            data-open-chat="vin-parts-banner"
+            data-chat-prefill={vinPreset}
+          >
+            💬 {t.vinParts.ctaChat}
+          </button>
+        </div>
       </div>
+
+      {vinCreative && (
+        <div class="creative-stage">
+          <img src={vinCreative} alt="" loading="lazy" aria-hidden="true" />
+        </div>
+      )}
     </div>
   </div>
 </section>

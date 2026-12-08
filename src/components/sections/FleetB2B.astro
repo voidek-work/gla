@@ -1,4 +1,5 @@
 ---
+import { resolveCreativeAsset } from '../../lib/creatives';
 import { getDict } from '../../lib/i18n';
 import type { Lang } from '../../lib/types';
 
@@ -8,6 +9,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = getDict(lang);
+const fleetCreative = resolveCreativeAsset('fleet-car');
 const fleetPreset =
   lang === 'ka'
     ? 'გამარჯობა! გვაინტერესებს ავტოპარკის კორპორატიული მომსახურება.'
@@ -18,15 +20,19 @@ const fleetPreset =
 
 <section class="section section-muted" style="padding: 40px 0;">
   <div class="container">
-    <div class="card-light" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;">
-      <div style="max-width: 720px;">
+    <div class="card-light fleet-bento-card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;">
+      <div style="max-width: 720px; position: relative; z-index: 1;">
         <span class="price-tag" style="margin-top: 0; margin-bottom: 8px;">{t.fleet.badge}</span>
         <h3 style="font-size: 1.35rem; margin-bottom: 6px;">{t.fleet.title}</h3>
         <p style="margin: 0; color: var(--text-muted); font-size: 0.95rem;">{t.fleet.desc}</p>
       </div>
+      {fleetCreative && (
+        <img src={fleetCreative} alt="" class="fleet-creative-img" loading="lazy" aria-hidden="true" />
+      )}
       <button
         type="button"
         class="btn btn-outline-dark"
+        style="position: relative; z-index: 1;"
         data-open-chat="fleet-b2b"
         data-chat-prefill={fleetPreset}
       >
