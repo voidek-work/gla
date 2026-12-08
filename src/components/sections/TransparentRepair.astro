@@ -1,4 +1,6 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import { getDict } from '../../lib/i18n';
 import type { Lang } from '../../lib/types';
 
@@ -8,6 +10,20 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = getDict(lang);
+
+const publicDir = path.resolve(process.cwd(), 'public');
+const resolvePublicAsset = (relPath: string): string | undefined => {
+  const clean = relPath.replace(/^\/+/, '');
+  return fs.existsSync(path.join(publicDir, clean)) ? '/' + clean.replace(/\\/g, '/') : undefined;
+};
+
+const reportWebm = resolvePublicAsset('video/whatsapp-report.webm');
+const reportMp4 = resolvePublicAsset('video/whatsapp-report.mp4');
+const reportPoster =
+  resolvePublicAsset('video/whatsapp-report-poster.webp') ||
+  resolvePublicAsset('img/posters/report-poster.webp') ||
+  '/img/posters/report-poster.jpg';
+const hasReportVideo = Boolean(reportWebm || reportMp4);
 ---
 
 <section class="section section-muted" id="transparent">
@@ -49,7 +65,24 @@ const t = getDict(lang);
           <div class="phone-wa-body">
             <div class="wa-bubble">{t.transparent.mockupMsg1}</div>
             <div class="wa-video-preview">
-              <img src="/img/posters/report-poster.jpg" alt="Inspection report from lift" loading="lazy" />
+              <img src={reportPoster} alt="Inspection report from lift" loading="lazy" />
+              {
+                hasReportVideo && (
+                  <video
+                    class="wa-video-el video-bg-video"
+                    autoplay
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    poster={reportPoster}
+                    data-lazy-video
+                    data-eager="false"
+                    data-webm={reportWebm}
+                    data-mp4={reportMp4}
+                  />
+                )
+              }
               <div class="wa-video-badge">▶ {t.transparent.mockupVideoBadge}</div>
             </div>
             <div class="wa-bubble">{t.transparent.mockupMsg2}</div>

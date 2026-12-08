@@ -35,6 +35,8 @@ describe('Express backend API (CRM_MOCK=true)', () => {
         PORT: String(TEST_PORT),
         CRM_MOCK: 'true',
         CRM_WEBHOOK_SECRET: '',
+        ADMIN_USERNAME: 'admin',
+        ADMIN_PASSWORD: 'test_admin_pass',
       },
       stdio: 'ignore',
     });
@@ -137,5 +139,61 @@ describe('Express backend API (CRM_MOCK=true)', () => {
     const rows = await res.json();
     expect(Array.isArray(rows)).toBe(true);
     expect(rows.length).toBeGreaterThan(0);
+  });
+
+  it('requires auth for /admin/api and lets admin manage bookings and reply to chat', async () => {
+    const unauthRes = await fetch(BASE_URL + '/admin/api/bookings');
+    expect(unauthRes.status).toBe(401);
+
+    const loginRes = await fetch(BASE_URL + '/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ username: 'admin', password: 'test_admin_pass' }).toString(),
+      redirect: 'manual',
+    });
+    expect(loginRes.status).toBe(302);
+    const setCookie = loginRes.headers.get('set-cookie') || '';
+    const cookie = setCookie.split(';')[0];
+    expect(cookie).toContain('connect.sid=');
+
+    const bookingsRes = await fetch(BASE_URL + '/admin/api/bookings', {
+      headers: { Cookie: cookie },
+    });
+    expect(bookingsRes.status).toBe(200);
+    const bookingsJson = await bookingsRes.json();
+    expect(bookingsJson.bookings.length).toBeGreaterThanOrEqual(1);
+    const bookingId = bookingsJson.bookings[0].id;
+
+    const statusRes = await fetch(BASE_URL + '/admin/api/bookings/' + bookingId + '/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ status: 'confirmed' }),
+    });
+    expect(statusRes.status).toBe(200);
+    const statusJson = await statusRes.json();
+    expect(statusJson.booking.sync_status).toBe('confirmed');
+
+    const chatsRes = await fetch(BASE_URL + '/admin/api/chats', {
+      headers: { Cookie: cookie },
+    });
+    expect(chatsRes.status).toBe(200);
+    const chatsJson = await chatsRes.json();
+    expect(chatsJson.sessions.length).toBeGreaterThanOrEqual(1);
+    const chatSession = chatsJson.sessions[0];
+
+    const replyRes = await fetch(BASE_URL + '/admin/api/chats/' + chatSession.id + '/reply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ text: 'Подъёмник свободен сегодня в 16:00', managerName: 'Александр' }),
+    });
+    expect(replyRes.status).toBe(200);
+    const replyJson = await replyRes.json();
+    expect(replyJson.ok).toBe(true);
+
+    const histRes = await fetch(
+      BASE_URL + '/api/chat/history?sessionToken=' + encodeURIComponent(chatSession.session_token)
+    );
+    const histJson = await histRes.json();
+    expect(histJson.messages.some((m: any) => m.text.includes('16:00'))).toBe(true);
   });
 });

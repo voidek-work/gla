@@ -19,9 +19,10 @@ interface Props {
   settings: SiteSettings;
   prices: PriceCatalog;
   extraSchema?: Record<string, unknown>[];
+  noIndex?: boolean;
 }
 
-const { lang, title, description, subPath = '', settings, prices, extraSchema = [] } = Astro.props;
+const { lang, title, description, subPath = '', settings, prices, extraSchema = [], noIndex = false } = Astro.props;
 const t = getDict(lang);
 const canonicalUrl = 'https://sto-batumi.ge' + getLocalizedPath(lang, subPath);
 const alternates = getAlternateUrls(subPath);
@@ -47,7 +48,7 @@ const brandNames = BRANDS_LIST.map((b) => b.name);
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={noIndex ? 'noindex, nofollow' : 'index, follow'} />
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17780051605"></script>
@@ -208,6 +209,7 @@ const brandNames = BRANDS_LIST.map((b) => b.name);
             } catch (_) {}
           }
           trackEvent('booking_open', { source: bookTrigger.getAttribute('data-open-booking') || 'cta' });
+          (window as any).__glaPendingBooking = detail;
           window.dispatchEvent(new CustomEvent('gla:open-booking', { detail }));
           return;
         }
@@ -217,6 +219,7 @@ const brandNames = BRANDS_LIST.map((b) => b.name);
           const prefillText = chatTrigger.getAttribute('data-chat-prefill') || '';
           const preset = chatTrigger.getAttribute('data-chat-preset') || '';
           trackEvent('chat_open', { source: chatTrigger.getAttribute('data-open-chat') || 'cta' });
+          (window as any).__glaPendingChat = { prefillText, preset };
           window.dispatchEvent(new CustomEvent('gla:open-chat', { detail: { prefillText, preset } }));
           return;
         }

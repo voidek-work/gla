@@ -5,50 +5,86 @@ on:
     branches: [ master ]
 
 jobs:
-  deploy:
+  verify:
     runs-on: ubuntu-latest
-    
+
     steps:
-    - uses: actions/checkout@v3
-    
-    - name: Setup Node.js
-      uses: actions/setup-node@v3
-      with:
-        node-version: '22'
-        
-    - name: Install dependencies
-      run: npm install
-      
-    - name: Build
-      run: npm run build
-      
-    - name: Deploy to server
-      uses: appleboy/ssh-action@master
-      with:
-        host: ${{ secrets.SERVER_HOST }}
-        username: ${{ secrets.SERVER_USER }}
-        key: ${{ secrets.SSH_PRIVATE_KEY }}
-        debug: true
-        script: |
-          echo "Installing Node.js..."
-          curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
-          export NVM_DIR="$HOME/.nvm"
-          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-          nvm install 22
-          nvm use 22
-          
-          echo "Starting deployment..."
-          cd /home/botuser/sto-batumi
-          
-          echo "Cleaning up dist directory..."
-          rm -rf dist/*
-          
-          echo "Pulling latest changes..."
-          git fetch origin
-          git reset --hard origin/master
-          
-          echo "Installing dependencies..."
-          npm install
-          
-          echo "Building project..."
-          npm run build 
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        run: cd backend && npm ci
+
+      - name: Run unit & API tests
+        run: npm run test:unit
+
+      - name: Verify Astro static build
+        run: |
+          if [ -n "${{ secrets.CRM_API_URL }}" ]; then
+            CRM_API_URL="${{ secrets.CRM_API_URL }}" CRM_API_KEY="${{ secrets.CRM_API_KEY }}" npm run build
+          else
+            npm run build:mock
+          fi
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            nvm use 22 || true
+
+            cd /home/botuser/sto-batumi
+
+            echo "Pulling latest changes..."
+            git fetch origin
+            git reset --hard origin/master
+
+            echo "Installing frontend & backend dependencies..."
+            npm ci
+            (cd backend && npm ci --omit=dev)
+
+            echo "Loading server environment..."
+            if [ -f backend/.env ]; then
+              set -a
+              . ./backend/.env
+              set +a
+            fi
+
+            echo "Running idempotent SQL migrations (if DB configured)..."
+            if command -v psql >/dev/null 2>&1 && [ -n "${DB_HOST:-}" ] && [ -n "${DB_USER:-}" ] && [ -n "${DB_DATABASE:-}" ]; then
+              PGPASSWORD="${DB_PASSWORD:-}" psql -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "$DB_USER" -d "$DB_DATABASE" -f backend/migrations/20261208_booking_and_chat.sql || true
+            fi
+
+            echo "Building Astro static site..."
+            rm -rf dist/*
+            if [ -n "${CRM_API_URL:-}" ] || [ "${CRM_MOCK:-}" = "true" ]; then
+              npm run build
+            else
+              echo "Error: Neither CRM_API_URL nor CRM_MOCK=true is set on server."
+              exit 1
+            fi
+
+            echo "Restarting backend service..."
+            if command -v pm2 >/dev/null 2>&1; then
+              pm2 reload sto-batumi-backend --update-env || pm2 start backend/index.js --name sto-batumi-backend
+            fi
+
+            echo "Deploy completed cleanly!"

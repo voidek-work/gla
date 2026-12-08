@@ -164,9 +164,8 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
   };
 
   useEffect(() => {
-    const handler = (ev: Event) => {
-      const customEv = ev as CustomEvent<Record<string, unknown>>;
-      const detail = customEv.detail || {};
+    const openWithDetail = (detail: Record<string, unknown>) => {
+      delete (window as any).__glaPendingBooking;
 
       if (Array.isArray(detail.serviceIds) && detail.serviceIds.length > 0) {
         setServiceIds(detail.serviceIds.map(String));
@@ -202,7 +201,16 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
       loadSlots(Array.isArray(detail.serviceIds) ? String(detail.serviceIds[0]) : undefined);
     };
 
+    const handler = (ev: Event) => {
+      const customEv = ev as CustomEvent<Record<string, unknown>>;
+      openWithDetail(customEv.detail || {});
+    };
+
     window.addEventListener('gla:open-booking', handler);
+    const pending = (window as any).__glaPendingBooking;
+    if (pending) {
+      openWithDetail(pending);
+    }
     return () => window.removeEventListener('gla:open-booking', handler);
   }, []);
 

@@ -109,16 +109,25 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
       } catch (_) {}
     }, 18000);
 
-    const openHandler = (ev: Event) => {
-      const custom = ev as CustomEvent<{ prefillText?: string }>;
-      if (custom.detail?.prefillText) {
-        setInputText(custom.detail.prefillText);
+    const openWithDetail = (detail: { prefillText?: string }) => {
+      delete (window as any).__glaPendingChat;
+      if (detail?.prefillText) {
+        setInputText(detail.prefillText);
       }
       setShowTeaser(false);
       setIsOpen(true);
     };
 
+    const openHandler = (ev: Event) => {
+      const custom = ev as CustomEvent<{ prefillText?: string }>;
+      openWithDetail(custom.detail || {});
+    };
+
     window.addEventListener('gla:open-chat', openHandler);
+    const pendingChat = (window as any).__glaPendingChat;
+    if (pendingChat) {
+      openWithDetail(pendingChat);
+    }
     return () => {
       clearTimeout(teaserTimer);
       window.removeEventListener('gla:open-chat', openHandler);

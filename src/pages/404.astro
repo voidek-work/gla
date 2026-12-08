@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getBuildData } from '../lib/crm-build';
+import { getLocalizedPath } from '../lib/i18n';
+
+const { settings, prices } = await getBuildData();
+---
+
+<BaseLayout
+  lang="ru"
+  title="404 — Страница не найдена | Georgia Like Auto"
+  description="Запрошенная страница не найдена. Перейдите на главную страницу автосервиса Georgia Like Auto в Батуми или в каталог услуг."
+  subPath=""
+  settings={settings}
+  prices={prices}
+  noIndex={true}
+>
+  <section class="section section-dark" style="min-height: 62vh; display: flex; align-items: center; padding: 64px 0;">
+    <div class="container">
+      <div style="max-width: 680px;">
+        <div class="eyebrow">404</div>
+        <h1 id="gla-404-title" style="font-size: clamp(2rem, 4vw, 3rem); color: #fff; margin-bottom: 14px;">
+          Страница не найдена
+        </h1>
+        <p id="gla-404-desc" style="color: #d0d5df; font-size: 1.05rem; margin: 0 0 26px;">
+          Возможно, ссылка устарела или адрес введён с опечаткой. Выберите нужный раздел или запишитесь на диагностику.
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+          <a id="gla-404-home" href={getLocalizedPath('ru')} class="btn btn-primary">
+            На главную
+          </a>
+          <a id="gla-404-services" href={getLocalizedPath('ru', 'services')} class="btn btn-outline-light">
+            Все услуги и цены
+          </a>
+          <button type="button" id="gla-404-book" class="btn btn-wa" data-open-booking="page-404">
+            Записаться на диагностику
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var p = window.location.pathname || '';
+      var copy = null;
+      if (p.indexOf('/ka') === 0) {
+        copy = {
+          title: 'გვერდი ვერ მოიძებნა',
+          desc: 'შესაძლოა ბმული მოძველდა ან მისამართი არასწორია. აირჩიეთ სასურველი განყოფილება.',
+          homeHref: '/ka/',
+          homeLabel: 'მთავარ გვერდზე',
+          svcHref: '/ka/services/',
+          svcLabel: 'ყველა სერვისი',
+          bookLabel: 'ჩაწერა დიაგნოსტიკაზე',
+        };
+      } else if (p.indexOf('/en') === 0) {
+        copy = {
+          title: 'Page Not Found',
+          desc: 'The link may be outdated or mistyped. Return to our Batumi auto service homepage or browse services.',
+          homeHref: '/en/',
+          homeLabel: 'Back to Home',
+          svcHref: '/en/services/',
+          svcLabel: 'All Services',
+          bookLabel: 'Book Diagnostics',
+        };
+      }
+      if (!copy) return;
+
+      var tEl = document.getElementById('gla-404-title');
+      var dEl = document.getElementById('gla-404-desc');
+      var hEl = document.getElementById('gla-404-home');
+      var sEl = document.getElementById('gla-404-services');
+      var bEl = document.getElementById('gla-404-book');
+
+      if (tEl) tEl.textContent = copy.title;
+      if (dEl) dEl.textContent = copy.desc;
+      if (hEl) {
+        hEl.setAttribute('href', copy.homeHref);
+        hEl.textContent = copy.homeLabel;
+      }
+      if (sEl) {
+        sEl.setAttribute('href', copy.svcHref);
+        sEl.textContent = copy.svcLabel;
+      }
+      if (bEl) bEl.textContent = copy.bookLabel;
+    })();
+  </script>
+</BaseLayout>

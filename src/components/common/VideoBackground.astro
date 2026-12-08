@@ -1,4 +1,7 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
+
 interface Props {
   slotName: string;
   poster: string;
@@ -20,33 +23,139 @@ const {
   eager = false,
   overlayStyle,
 } = Astro.props;
+
+const publicDir = path.resolve(process.cwd(), 'public');
+const resolvePublicAsset = (relPath: string): string | undefined => {
+  const clean = relPath.replace(/^\/+/, '');
+  return fs.existsSync(path.join(publicDir, clean)) ? '/' + clean.replace(/\\/g, '/') : undefined;
+};
+
+const resolvedWebm = webmSrc || resolvePublicAsset('video/' + slotName + '.webm');
+const resolvedMp4 = mp4Src || resolvePublicAsset('video/' + slotName + '.mp4');
+const resolvedMobileMp4 = mobileMp4Src || resolvePublicAsset('video/' + slotName + '-mobile.mp4');
+const autoSlotPoster = resolvePublicAsset('video/' + slotName + '-poster.webp');
+const siblingWebpPoster = poster.endsWith('.jpg')
+  ? resolvePublicAsset(poster.slice(1, -4) + '.webp')
+  : undefined;
+const resolvedPoster = autoSlotPoster || siblingWebpPoster || poster;
+const hasVideo = Boolean(resolvedWebm || resolvedMp4 || resolvedMobileMp4);
 ---
 
 <div class="video-bg-wrapper" data-video-slot={slotName}>
   <img
-    src={poster}
+    src={resolvedPoster}
     alt={alt}
     class="video-bg-media"
     loading={eager ? 'eager' : 'lazy'}
     fetchpriority={eager ? 'high' : 'auto'}
   />
   {
-    (mp4Src || webmSrc) && (
+    hasVideo && (
       <video
-        class="video-bg-media"
+        class="video-bg-media video-bg-video"
         style="position: absolute; inset: 0;"
         autoplay
         muted
         loop
         playsinline
-        preload={eager ? 'auto' : 'none'}
-        poster={poster}
-        data-mobile-src={mobileMp4Src}
-      >
-        {webmSrc && <source src={webmSrc} type="video/webm" />}
-        {mp4Src && <source src={mp4Src} type="video/mp4" />}
-      </video>
+        preload="none"
+        poster={resolvedPoster}
+        data-lazy-video
+        data-eager={eager ? 'true' : 'false'}
+        data-webm={resolvedWebm}
+        data-mp4={resolvedMp4}
+        data-mobile-mp4={resolvedMobileMp4}
+      />
     )
   }
   <div class="video-bg-overlay" style={overlayStyle}></div>
 </div>
+
+<script>
+  const w = window as unknown as { __glaVideoInit?: boolean };
+  if (!w.__glaVideoInit) {
+    w.__glaVideoInit = true;
+
+    const initSmartVideos = () => {
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
+      if (reducedMotion || (conn && conn.saveData)) return;
+
+      const videos = Array.from(document.querySelectorAll('video[data-lazy-video]')) as HTMLVideoElement[];
+      if (videos.length === 0) return;
+
+      const hydrateVideo = (video: HTMLVideoElement) => {
+        if (video.dataset.hydrated === '1') return;
+        video.dataset.hydrated = '1';
+
+        const mobileSrc = video.dataset.mobileMp4;
+        const webmSrc = video.dataset.webm;
+        const mp4Src = video.dataset.mp4;
+        const isMobile = window.innerWidth < 768;
+
+        const appendSource = (src: string, type: string) => {
+          const source = document.createElement('source');
+          source.src = src;
+          source.type = type;
+          video.appendChild(source);
+        };
+
+        if (isMobile && mobileSrc) {
+          appendSource(mobileSrc, 'video/mp4');
+        } else {
+          if (webmSrc) appendSource(webmSrc, 'video/webm');
+          if (mp4Src) appendSource(mp4Src, 'video/mp4');
+        }
+
+        const markReady = () => {
+          video.classList.add('is-ready');
+        };
+        video.addEventListener('loadeddata', markReady, { once: true });
+        video.addEventListener('canplay', markReady, { once: true });
+        video.load();
+        video.play().catch(() => {});
+      };
+
+      const eagerVideos: HTMLVideoElement[] = [];
+      const lazyVideos: HTMLVideoElement[] = [];
+
+      for (const v of videos) {
+        if (v.dataset.eager === 'true') {
+          eagerVideos.push(v);
+        } else {
+          lazyVideos.push(v);
+        }
+      }
+
+      eagerVideos.forEach(hydrateVideo);
+
+      if (lazyVideos.length > 0 && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const vid = entry.target as HTMLVideoElement;
+              if (entry.isIntersecting) {
+                hydrateVideo(vid);
+                if (vid.paused && vid.dataset.hydrated === '1') {
+                  vid.play().catch(() => {});
+                }
+              } else if (vid.dataset.hydrated === '1' && !vid.paused) {
+                vid.pause();
+              }
+            }
+          },
+          { rootMargin: '250px 0px' }
+        );
+        lazyVideos.forEach((v) => observer.observe(v));
+      } else {
+        lazyVideos.forEach(hydrateVideo);
+      }
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initSmartVideos, { once: true });
+    } else {
+      initSmartVideos();
+    }
+  }
+</script>

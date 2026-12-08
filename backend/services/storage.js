@@ -152,6 +152,7 @@ function createStorage(pool) {
               'VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
             [sessionId, sender, managerName, text, JSON.stringify(attachments || []), crmMessageId]
           );
+          await pool.query('UPDATE chat_sessions SET last_active_at = NOW() WHERE id = $1', [sessionId]);
           return rows[0];
         },
         () => {
@@ -168,6 +169,12 @@ function createStorage(pool) {
           };
           list.push(msg);
           memoryMessages.set(sessionId, list);
+          for (const s of memorySessions.values()) {
+            if (s.id === sessionId) {
+              s.last_active_at = msg.created_at;
+              break;
+            }
+          }
           return msg;
         }
       );
@@ -189,6 +196,98 @@ function createStorage(pool) {
           if (!session) return [];
           return memoryMessages.get(session.id) || [];
         }
+      );
+    },
+
+    async listBookings(limit = 100) {
+      const safeLimit = Math.min(200, Math.max(1, Number(limit) || 100));
+      return tryPg(
+        async () => {
+          const { rows } = await pool.query('SELECT * FROM bookings ORDER BY id DESC LIMIT $1', [safeLimit]);
+          return rows.map((r) => ({
+            ...r,
+            payload_json: typeof r.payload_json === 'string' ? JSON.parse(r.payload_json) : r.payload_json,
+          }));
+        },
+        () => [...memoryBookings].reverse().slice(0, safeLimit)
+      );
+    },
+
+    async updateBookingStatus(id, status) {
+      const numId = Number(id);
+      return tryPg(
+        async () => {
+          const { rows } = await pool.query(
+            'UPDATE bookings SET sync_status = $1 WHERE id = $2 RETURNING *',
+            [status, numId]
+          );
+          return rows[0] || null;
+        },
+        () => {
+          const found = memoryBookings.find((b) => b.id === numId);
+          if (!found) return null;
+          found.sync_status = status;
+          return found;
+        }
+      );
+    },
+
+    async listChatSessions(limit = 100) {
+      const safeLimit = Math.min(200, Math.max(1, Number(limit) || 100));
+      return tryPg(
+        async () => {
+          const { rows } = await pool.query(
+            'SELECT s.*, ' +
+              '(SELECT COUNT(*)::int FROM chat_messages m WHERE m.session_id = s.id) AS message_count, ' +
+              '(SELECT text FROM chat_messages m WHERE m.session_id = s.id ORDER BY m.id DESC LIMIT 1) AS last_message_text ' +
+              'FROM chat_sessions s ORDER BY s.last_active_at DESC, s.id DESC LIMIT $1',
+            [safeLimit]
+          );
+          return rows;
+        },
+        () =>
+          Array.from(memorySessions.values())
+            .map((s) => {
+              const msgs = memoryMessages.get(s.id) || [];
+              const last = msgs[msgs.length - 1] || null;
+              return {
+                ...s,
+                message_count: msgs.length,
+                last_message_text: last ? last.text : null,
+              };
+            })
+            .sort((a, b) => String(b.last_active_at).localeCompare(String(a.last_active_at)))
+            .slice(0, safeLimit)
+      );
+    },
+
+    async getChatSessionById(id) {
+      const numId = Number(id);
+      return tryPg(
+        async () => {
+          const { rows } = await pool.query('SELECT * FROM chat_sessions WHERE id = $1 LIMIT 1', [numId]);
+          return rows[0] || null;
+        },
+        () => {
+          for (const s of memorySessions.values()) {
+            if (s.id === numId) return s;
+          }
+          return null;
+        }
+      );
+    },
+
+    async getChatMessagesBySessionId(sessionId) {
+      const numId = Number(sessionId);
+      return tryPg(
+        async () => {
+          const { rows } = await pool.query(
+            'SELECT * FROM chat_messages WHERE session_id = $1 ORDER BY id ASC',
+            [numId]
+          );
+          return rows;
+        },
+        () => memoryMessages.get(numId) || []
       );
     },
   };

@@ -16,6 +16,7 @@ const { createStorage } = require('./services/storage');
 const { createBookingRouter } = require('./routes/booking');
 const { createChatRouter } = require('./routes/chat');
 const { createWebhooksRouter } = require('./routes/webhooks');
+const { createAdminApiRouter } = require('./routes/adminApi');
 
 // --- App & Middleware Setup ---
 const app = express();
@@ -107,6 +108,13 @@ const checkAuth = (req, res, next) => {
   res.redirect('/login');
 };
 
+const checkAuthApi = (req, res, next) => {
+  if (req.session.isAuthenticated) {
+    return next();
+  }
+  return res.status(401).json({ error: 'Unauthorized' });
+};
+
 // --- PUBLIC API ROUTES ---
 
 const MOCK_PROMOTIONS = [
@@ -144,6 +152,7 @@ app.get('/api/promotions', async (req, res) => {
 app.use('/api/booking', createBookingRouter(appStorage));
 app.use('/api/chat', createChatRouter(appStorage));
 app.use('/api/webhooks/crm', createWebhooksRouter(appStorage));
+app.use('/admin/api', checkAuthApi, createAdminApiRouter(appStorage));
 
 // --- ADMIN PANEL ROUTES ---
 
@@ -174,12 +183,18 @@ app.get('/logout', (req, res) => {
   });
 });
 
-// Admin dashboard - list all promotions
+// Admin dashboard - promotions, bookings, and live chat
 app.get('/admin', checkAuth, async (req, res) => {
+  if (process.env.CRM_MOCK === 'true' && process.env.USE_PG_IN_MOCK !== 'true') {
+    return res.render('admin', { promotions: MOCK_PROMOTIONS });
+  }
   try {
     const { rows } = await pool.query('SELECT * FROM promotions ORDER BY id DESC');
     res.render('admin', { promotions: rows });
   } catch (err) {
+    if (process.env.CRM_MOCK === 'true') {
+      return res.render('admin', { promotions: MOCK_PROMOTIONS });
+    }
     console.error(err);
     res.status(500).send('Error fetching promotions');
   }

@@ -10,6 +10,7 @@
     "build:mock": "cross-env CRM_MOCK=true astro build",
     "preview": "astro preview",
     "deploy": "bash deploy.sh",
+    "media:optimize": "node scripts/optimize-media.mjs",
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",

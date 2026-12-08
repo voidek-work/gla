@@ -356,4 +356,18 @@ test.describe('Stage 2 SEO Pages (Brands, Services, Targeted Combos)', () => {
     await expect(page.locator('#gla-brand-context-bar')).toBeHidden();
     await expect(page.locator('#gla-service-h1')).not.toContainText('Toyota');
   });
+
+  test('renders custom localized 404 page with noindex meta and recovery actions', async ({ page }) => {
+    const resRu = await page.goto('/ru/non-existent-route-check/', { waitUntil: 'load' });
+    expect(resRu?.status()).toBe(404);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+    await expect(page.locator('#gla-404-title')).toContainText('Страница не найдена');
+    await expect(page.locator('#gla-404-home')).toHaveAttribute('href', '/ru/');
+
+    const resEn = await page.goto('/en/non-existent-route-check/', { waitUntil: 'load' });
+    expect(resEn?.status()).toBe(404);
+    await expect(page.locator('#gla-404-title')).toContainText('Page Not Found');
+    await expect(page.locator('#gla-404-home')).toHaveAttribute('href', '/en/');
+    await expect(page.locator('#gla-404-services')).toHaveAttribute('href', '/en/services/');
+  });
 });
