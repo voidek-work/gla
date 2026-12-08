@@ -26,6 +26,7 @@ const { Content } = await render(entry);
 const allServices = await getCollection('services', (s) => s.data.lang === lang);
 const servicePrices = prices.items.filter((p) => entry.data.crmPriceIds.includes(p.id));
 const primaryPrice = servicePrices[0];
+const primaryPriceLabel = primaryPrice ? formatPrice(primaryPrice, lang) : t.nav.bookBtn;
 const relatedNodes = allServices.filter((s) => entry.data.relatedServices.includes(s.data.slugKey));
 const linkedBrands = BRANDS_LIST.filter((b) => entry.data.popularBrands.includes(b.slug));
 
@@ -38,6 +39,37 @@ const vinPreset =
     : lang === 'en'
       ? 'Hello! Please match parts by VIN for ' + entry.data.h1 + ': '
       : 'Здравствуйте! Подберите запчасти по VIN для: ' + entry.data.h1 + ' — ';
+
+const brandContextConfig = {
+  lang,
+  baseH1: entry.data.h1,
+  primaryPriceLabel,
+  bookCtaPrefix: t.seoPages.bookCtaPrefix,
+  vinCtaPrefix: t.seoPages.vinCtaPrefix,
+  baseVinPreset: vinPreset,
+  basePricesTitle: t.seoPages.pricesTitle,
+  homePath: getLocalizedPath(lang),
+  brandsHubPath: getLocalizedPath(lang, 'brands'),
+  brandsNavLabel: t.nav.brands,
+  servicesHubPath: getLocalizedPath(lang, 'services'),
+  servicesNavLabel: t.nav.services,
+  backToBrandLabel: t.seoPages.backToBrand,
+  selectedBrandLabel: t.seoPages.selectedBrandLabel,
+  resetBrandLabel: t.seoPages.resetBrandLabel,
+  brandModelsPrefix: t.seoPages.brandModelsPrefix,
+  baseServiceIds: entry.data.crmPriceIds.slice(0, 1),
+  brands: Object.fromEntries(
+    BRANDS_LIST.map((b) => [
+      b.slug,
+      {
+        slug: b.slug,
+        name: b.name,
+        models: b.popularModels,
+        path: getLocalizedPath(lang, 'brands/' + b.slug),
+      },
+    ])
+  ),
+};
 
 const extraSchema = [
   buildBreadcrumbSchema([
@@ -67,12 +99,26 @@ const extraSchema = [
 >
   <section class="section section-dark" style="padding: 52px 0;">
     <div class="container">
-      <div class="breadcrumbs">
+      <div id="gla-service-breadcrumbs" class="breadcrumbs">
         <a href={getLocalizedPath(lang)}>Georgia Like Auto</a>
         <span>/</span>
         <a href={getLocalizedPath(lang, 'services')}>{t.nav.services}</a>
         <span>/</span>
         <span>{entry.data.h1}</span>
+      </div>
+
+      <div id="gla-brand-context-bar" class="brand-context-bar" hidden>
+        <div class="brand-context-info">
+          <span class="brand-context-badge">
+            <span id="gla-brand-context-label"></span>
+            <strong id="gla-brand-context-name"></strong>
+          </span>
+          <span id="gla-brand-context-models" class="brand-context-models"></span>
+        </div>
+        <div class="brand-context-actions">
+          <a id="gla-brand-back-link" class="brand-context-back" href="#"></a>
+          <button type="button" id="gla-brand-reset-btn" class="brand-context-reset"></button>
+        </div>
       </div>
 
       <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
@@ -92,7 +138,7 @@ const extraSchema = [
         </span>
       </div>
 
-      <h1 style="font-size: clamp(1.85rem, 3.6vw, 2.75rem); color: #fff; max-width: 860px;">
+      <h1 id="gla-service-h1" style="font-size: clamp(1.85rem, 3.6vw, 2.75rem); color: #fff; max-width: 860px;">
         {entry.data.h1}
       </h1>
       <p style="max-width: 740px; color: #d0d5df; margin: 0 0 24px; font-size: 1.05rem;">
@@ -103,6 +149,7 @@ const extraSchema = [
         <button
           type="button"
           class="btn btn-primary"
+          data-service-booking-btn
           data-open-booking="service-page"
           data-booking-detail={JSON.stringify({
             serviceIds: entry.data.crmPriceIds.slice(0, 1),
@@ -114,6 +161,7 @@ const extraSchema = [
         <button
           type="button"
           class="btn btn-wa"
+          data-service-vin-btn
           data-open-chat="service-vin"
           data-chat-prefill={vinPreset}
         >
@@ -164,7 +212,7 @@ const extraSchema = [
         </div>
 
         <div class="card-light">
-          <h2 style="font-size: 1.35rem; margin-bottom: 6px;">{t.seoPages.pricesTitle}</h2>
+          <h2 id="gla-service-prices-title" style="font-size: 1.35rem; margin-bottom: 6px;">{t.seoPages.pricesTitle}</h2>
           <p style="font-size: 0.86rem; color: var(--text-muted); margin: 0 0 14px;">{t.seoPages.pricesNote}</p>
           <div>
             {
@@ -180,6 +228,7 @@ const extraSchema = [
             type="button"
             class="btn btn-primary btn-sm"
             style="margin-top: 18px;"
+            data-service-booking-btn
             data-open-booking="service-price-box"
             data-booking-detail={JSON.stringify({
               serviceIds: entry.data.crmPriceIds.slice(0, 1),
@@ -188,6 +237,9 @@ const extraSchema = [
           >
             {t.seoPages.bookCtaPrefix} {primaryPrice ? formatPrice(primaryPrice, lang) : t.nav.bookBtn}
           </button>
+          <div id="gla-price-brand-link-wrap" style="margin-top: 12px;" hidden>
+            <a id="gla-price-brand-link" class="link-chip" href="#"></a>
+          </div>
         </div>
       </div>
     </div>
@@ -201,7 +253,12 @@ const extraSchema = [
             <h2 style="font-size: 1.35rem; margin-bottom: 14px;">{t.seoPages.relatedServicesTitle}</h2>
             <div class="link-chips">
               {relatedNodes.map((rel) => (
-                <a href={getLocalizedPath(lang, 'services/' + rel.data.slugKey)} class="link-chip">
+                <a
+                  href={getLocalizedPath(lang, 'services/' + rel.data.slugKey)}
+                  data-related-service
+                  data-base-href={getLocalizedPath(lang, 'services/' + rel.data.slugKey)}
+                  class="link-chip"
+                >
                   {rel.data.h1} →
                 </a>
               ))}
@@ -216,7 +273,7 @@ const extraSchema = [
             <h2 style="font-size: 1.35rem; margin-bottom: 14px;">{t.seoPages.popularBrandsTitle}</h2>
             <div class="link-chips">
               {linkedBrands.map((b) => (
-                <a href={getLocalizedPath(lang, 'brands/' + b.slug)} class="link-chip">
+                <a href={getLocalizedPath(lang, 'brands/' + b.slug)} data-brand-chip={b.slug} class="link-chip">
                   {b.name} →
                 </a>
               ))}
@@ -229,4 +286,229 @@ const extraSchema = [
 
   <VinPartsBanner lang={lang} settings={settings} />
   <FaqSection title={t.seoPages.faqTitle} items={entry.data.faq} />
+
+  <script type="application/json" id="gla-service-brand-config" set:html={JSON.stringify(brandContextConfig)} />
+  <script is:inline>
+    (function () {
+      var cfgEl = document.getElementById('gla-service-brand-config');
+      if (!cfgEl) return;
+      var cfg;
+      try {
+        cfg = JSON.parse(cfgEl.textContent || '{}');
+      } catch (_) {
+        return;
+      }
+
+      var breadcrumbsEl = document.getElementById('gla-service-breadcrumbs');
+      var barEl = document.getElementById('gla-brand-context-bar');
+      var labelEl = document.getElementById('gla-brand-context-label');
+      var nameEl = document.getElementById('gla-brand-context-name');
+      var modelsEl = document.getElementById('gla-brand-context-models');
+      var backLinkEl = document.getElementById('gla-brand-back-link');
+      var resetBtnEl = document.getElementById('gla-brand-reset-btn');
+      var h1El = document.getElementById('gla-service-h1');
+      var pricesTitleEl = document.getElementById('gla-service-prices-title');
+      var priceBrandWrapEl = document.getElementById('gla-price-brand-link-wrap');
+      var priceBrandLinkEl = document.getElementById('gla-price-brand-link');
+      var bookingBtns = document.querySelectorAll('[data-service-booking-btn]');
+      var vinBtns = document.querySelectorAll('[data-service-vin-btn]');
+      var relatedLinks = document.querySelectorAll('[data-related-service]');
+      var brandChips = document.querySelectorAll('[data-brand-chip]');
+
+      function getAdaptedH1(brandName) {
+        var base = cfg.baseH1 || '';
+        if (cfg.lang === 'ru') {
+          var ruSuffix = ' в Батуми';
+          if (base.slice(-ruSuffix.length) === ruSuffix) {
+            return base.slice(0, -ruSuffix.length) + ' для ' + brandName + ruSuffix;
+          }
+          return base + ' — ' + brandName;
+        }
+        if (cfg.lang === 'en') {
+          var enSuffix = ' in Batumi';
+          if (base.slice(-enSuffix.length) === enSuffix) {
+            return base.slice(0, -enSuffix.length) + ' for ' + brandName + enSuffix;
+          }
+          return base + ' — ' + brandName;
+        }
+        return brandName + ' — ' + base;
+      }
+
+      function getBrandVinPreset(brandName) {
+        if (cfg.lang === 'ka') {
+          return 'გამარჯობა! მჭირდება ნაწილების ფასი VIN კოდით ' + brandName + '-სთვის (' + cfg.baseH1 + '): ';
+        }
+        if (cfg.lang === 'en') {
+          return 'Hello! Please match parts by VIN for ' + brandName + ' (' + cfg.baseH1 + '): ';
+        }
+        return 'Здравствуйте! Подберите запчасти по VIN для ' + brandName + ' (' + cfg.baseH1 + '): ';
+      }
+
+      function rebuildBreadcrumbs(brand) {
+        if (!breadcrumbsEl) return;
+        while (breadcrumbsEl.firstChild) {
+          breadcrumbsEl.removeChild(breadcrumbsEl.firstChild);
+        }
+
+        var addLink = function (href, text) {
+          var a = document.createElement('a');
+          a.setAttribute('href', href);
+          a.textContent = text;
+          breadcrumbsEl.appendChild(a);
+        };
+        var addSep = function () {
+          var sep = document.createElement('span');
+          sep.textContent = '/';
+          breadcrumbsEl.appendChild(sep);
+        };
+
+        addLink(cfg.homePath, 'Georgia Like Auto');
+        addSep();
+        if (brand) {
+          addLink(cfg.brandsHubPath, cfg.brandsNavLabel);
+          addSep();
+          addLink(brand.path, brand.name);
+        } else {
+          addLink(cfg.servicesHubPath, cfg.servicesNavLabel);
+        }
+        addSep();
+        var current = document.createElement('span');
+        current.textContent = cfg.baseH1;
+        breadcrumbsEl.appendChild(current);
+      }
+
+      function updateLangLinks(brandSlug) {
+        document.querySelectorAll('.lang-switcher a[data-set-lang]').forEach(function (link) {
+          var baseHref = link.getAttribute('data-base-href');
+          if (!baseHref) {
+            baseHref = (link.getAttribute('href') || '').split('?')[0];
+            link.setAttribute('data-base-href', baseHref);
+          }
+          if (brandSlug) {
+            link.setAttribute('href', baseHref + '?brand=' + encodeURIComponent(brandSlug));
+          } else {
+            link.setAttribute('href', baseHref);
+          }
+        });
+      }
+
+      function applyBrand(brand) {
+        var adaptedH1 = getAdaptedH1(brand.name);
+        if (h1El) h1El.textContent = adaptedH1;
+        rebuildBreadcrumbs(brand);
+
+        if (barEl) barEl.hidden = false;
+        if (labelEl) labelEl.textContent = cfg.selectedBrandLabel;
+        if (nameEl) nameEl.textContent = brand.name;
+        if (modelsEl) modelsEl.textContent = cfg.brandModelsPrefix + ' ' + brand.models.join(' · ');
+        if (backLinkEl) {
+          backLinkEl.setAttribute('href', brand.path);
+          backLinkEl.textContent = '← ' + cfg.backToBrandLabel + ' ' + brand.name;
+        }
+        if (resetBtnEl) {
+          resetBtnEl.textContent = '✕ ' + cfg.resetBrandLabel;
+        }
+
+        bookingBtns.forEach(function (btn) {
+          btn.setAttribute(
+            'data-booking-detail',
+            JSON.stringify({
+              brand: brand.name,
+              serviceIds: cfg.baseServiceIds,
+              comment: adaptedH1,
+            })
+          );
+          btn.textContent = cfg.bookCtaPrefix + ' ' + brand.name + ' · ' + cfg.primaryPriceLabel;
+        });
+
+        vinBtns.forEach(function (btn) {
+          btn.setAttribute('data-chat-prefill', getBrandVinPreset(brand.name));
+          btn.textContent = cfg.vinCtaPrefix + ' (' + brand.name + ')';
+        });
+
+        if (pricesTitleEl) pricesTitleEl.textContent = cfg.basePricesTitle + ' · ' + brand.name;
+        if (priceBrandWrapEl) priceBrandWrapEl.hidden = false;
+        if (priceBrandLinkEl) {
+          priceBrandLinkEl.setAttribute('href', brand.path);
+          priceBrandLinkEl.textContent = '← ' + cfg.backToBrandLabel + ' ' + brand.name;
+        }
+
+        relatedLinks.forEach(function (link) {
+          var baseHref = link.getAttribute('data-base-href') || '';
+          if (baseHref) {
+            link.setAttribute('href', baseHref + '?brand=' + encodeURIComponent(brand.slug));
+          }
+        });
+
+        brandChips.forEach(function (chip) {
+          if (chip.getAttribute('data-brand-chip') === brand.slug) {
+            chip.classList.add('active');
+          } else {
+            chip.classList.remove('active');
+          }
+        });
+
+        updateLangLinks(brand.slug);
+      }
+
+      function clearBrand() {
+        if (h1El) h1El.textContent = cfg.baseH1;
+        rebuildBreadcrumbs(null);
+        if (barEl) barEl.hidden = true;
+
+        bookingBtns.forEach(function (btn) {
+          btn.setAttribute(
+            'data-booking-detail',
+            JSON.stringify({
+              serviceIds: cfg.baseServiceIds,
+              comment: cfg.baseH1,
+            })
+          );
+          btn.textContent = cfg.bookCtaPrefix + ' ' + cfg.primaryPriceLabel;
+        });
+
+        vinBtns.forEach(function (btn) {
+          btn.setAttribute('data-chat-prefill', cfg.baseVinPreset);
+          btn.textContent = cfg.vinCtaPrefix;
+        });
+
+        if (pricesTitleEl) pricesTitleEl.textContent = cfg.basePricesTitle;
+        if (priceBrandWrapEl) priceBrandWrapEl.hidden = true;
+
+        relatedLinks.forEach(function (link) {
+          var baseHref = link.getAttribute('data-base-href') || '';
+          if (baseHref) link.setAttribute('href', baseHref);
+        });
+
+        brandChips.forEach(function (chip) {
+          chip.classList.remove('active');
+        });
+
+        updateLangLinks(null);
+      }
+
+      if (resetBtnEl) {
+        resetBtnEl.addEventListener('click', function () {
+          try {
+            var url = new URL(window.location.href);
+            url.searchParams.delete('brand');
+            var nextUrl = url.pathname + (url.search ? url.search : '') + url.hash;
+            window.history.replaceState({}, '', nextUrl);
+          } catch (_) {}
+          clearBrand();
+        });
+      }
+
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var rawSlug = (params.get('brand') || '').trim().toLowerCase();
+        var brand = rawSlug && cfg.brands && Object.prototype.hasOwnProperty.call(cfg.brands, rawSlug)
+          ? cfg.brands[rawSlug]
+          : null;
+        if (brand) {
+          applyBrand(brand);
+        }
+      } catch (_) {}
+    })();
+  </script>
 </BaseLayout>

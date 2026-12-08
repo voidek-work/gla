@@ -280,4 +280,71 @@ test.describe('Stage 2 SEO Pages (Brands, Services, Targeted Combos)', () => {
     await expect(page).toHaveURL(/\/ka\/services\/cv-joint\/$/);
     await expect(page.locator('main h1').first()).toContainText('ყუმბარის');
   });
+
+  test('preserves brand context when navigating from brand page to dedicated combo or service page', async ({
+    page,
+  }) => {
+    await page.goto('/ru/brands/toyota/', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('main')).toContainText('Востребованные услуги для Toyota');
+
+    // Featured service with a dedicated static SEO combo links straight to /repair/
+    const comboLink = page.locator('a[href="/ru/repair/toyota-brakes-service/"]');
+    await expect(comboLink).toBeVisible();
+    await comboLink.click();
+
+    await expect(page).toHaveURL(/\/ru\/repair\/toyota-brakes-service\/$/);
+    const comboCanonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+    expect(comboCanonical).toBe('https://sto-batumi.ge/ru/repair/toyota-brakes-service/');
+    await expect(page.locator('main h1').first()).toContainText('Toyota');
+
+    // Featured service without a dedicated combo carries ?brand=toyota to /services/
+    await page.goto('/ru/brands/toyota/', { waitUntil: 'networkidle' });
+    const svcLink = page.locator('a[href="/ru/services/complex-diagnostics/?brand=toyota"]');
+    await expect(svcLink).toBeVisible();
+    await svcLink.click();
+
+    await expect(page).toHaveURL(/\/ru\/services\/complex-diagnostics\/\?brand=toyota$/);
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+    expect(canonical).toBe('https://sto-batumi.ge/ru/services/complex-diagnostics/');
+
+    const bar = page.locator('#gla-brand-context-bar');
+    await expect(bar).toBeVisible();
+    await expect(bar).toContainText('Toyota');
+    await expect(bar).toContainText('Prius');
+    await expect(page.locator('#gla-service-h1')).toContainText('Toyota');
+    await expect(page.locator('#gla-service-breadcrumbs a[href="/ru/brands/toyota/"]')).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
+    );
+    expect(overflow).toBe(true);
+
+    // BookingWidget shows Toyota in Step 1 summary and prefills brand input on Step 2
+    await page.locator('[data-open-booking="service-page"]').click();
+    const dialog = page.locator('.modal-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Toyota');
+    await dialog.locator('button', { hasText: 'Далее' }).click();
+    await expect(dialog.locator('input[placeholder="Например, Toyota"]')).toHaveValue('Toyota');
+    await dialog.locator('button[aria-label="Закрыть"]').click();
+
+    // WhatsApp VIN chat prefills prompt with Toyota
+    await page.locator('[data-open-chat="service-vin"]').click();
+    const chatWin = page.locator('.chat-window');
+    await expect(chatWin).toBeVisible();
+    await expect(chatWin.locator('textarea')).toHaveValue(/Toyota/);
+    await chatWin.locator('button[aria-label="Close chat"]').click();
+
+    // Language switch preserves ?brand=toyota
+    await page.locator('.lang-switcher a[data-set-lang="en"]').click();
+    await expect(page).toHaveURL(/\/en\/services\/complex-diagnostics\/\?brand=toyota$/);
+    await expect(page.locator('#gla-service-h1')).toContainText('Toyota');
+
+    // Reset clears brand context cleanly
+    await page.locator('#gla-brand-reset-btn').click();
+    await expect(page).toHaveURL(/\/en\/services\/complex-diagnostics\/$/);
+    await expect(page.locator('#gla-brand-context-bar')).toBeHidden();
+    await expect(page.locator('#gla-service-h1')).not.toContainText('Toyota');
+  });
 });

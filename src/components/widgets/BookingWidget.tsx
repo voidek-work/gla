@@ -173,6 +173,8 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
       }
       if (typeof detail.brand === 'string') {
         setBrand(detail.brand);
+      } else {
+        setBrand('');
       }
       if (typeof detail.symptom === 'string') {
         setSymptom(detail.symptom);
@@ -385,8 +387,14 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
                   })}
                 </div>
 
-                {selectedServiceNames.length > 0 && (
+                {(selectedServiceNames.length > 0 || brand) && (
                   <div style="font-size: 0.82rem; color: var(--text-dark); background: var(--bg-muted); padding: 8px 11px; border-radius: 8px; margin-bottom: 8px;">
+                    {brand ? (
+                      <strong>
+                        {brand}
+                        {selectedServiceNames.length > 0 ? ': ' : ''}
+                      </strong>
+                    ) : null}
                     {selectedServiceNames.join(' · ')}
                     {estimatedTotalGel ? ' (~' + estimatedTotalGel + ' ₾)' : ''}
                   </div>

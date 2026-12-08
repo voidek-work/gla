@@ -24,9 +24,11 @@ const { Content } = await render(entry);
 
 const allServices = await getCollection('services', (s) => s.data.lang === lang);
 const allCombos = await getCollection('combos', (c) => c.data.lang === lang && c.data.brandSlug === entry.data.slugKey);
+const comboByService = new Map(allCombos.map((c) => [c.data.serviceSlug, c]));
 
 const brandPrices = prices.items.filter((p) => entry.data.crmPriceIds.includes(p.id));
 const linkedServices = allServices.filter((s) => entry.data.featuredServices.includes(s.data.slugKey));
+const extraCombos = allCombos.filter((c) => !linkedServices.some((s) => s.data.slugKey === c.data.serviceSlug));
 
 const subPath = 'brands/' + entry.data.slugKey;
 const pageUrl = 'https://sto-batumi.ge' + getLocalizedPath(lang, subPath);
@@ -169,33 +171,41 @@ const extraSchema = [
 
   <section class="section section-muted" style="padding: 48px 0;">
     <div class="container">
-      <h2 style="font-size: 1.45rem; margin-bottom: 18px;">{t.seoPages.featuredServicesTitle}</h2>
+      <h2 style="font-size: 1.45rem; margin-bottom: 18px;">{t.seoPages.featuredServicesForBrand} {entry.data.brandName}</h2>
       <div class="grid-3" style="margin-bottom: 28px;">
         {
-          linkedServices.map((svc) => (
-            <a
-              href={getLocalizedPath(lang, 'services/' + svc.data.slugKey)}
-              class="card-light"
-              style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;"
-            >
-              <div>
-                <h3 style="font-size: 1.05rem; margin-bottom: 6px;">{svc.data.h1}</h3>
-                <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">{svc.data.lead}</p>
-              </div>
-              <span style="font-size: 0.86rem; font-weight: 700; color: var(--accent);">
-                {t.seoPages.openServiceLink}
-              </span>
-            </a>
-          ))
+          linkedServices.map((svc) => {
+            const matchedCombo = comboByService.get(svc.data.slugKey);
+            const cardHref = matchedCombo
+              ? getLocalizedPath(lang, 'repair/' + matchedCombo.data.slugKey)
+              : getLocalizedPath(lang, 'services/' + svc.data.slugKey) + '?brand=' + entry.data.slugKey;
+            const cardTitle = matchedCombo ? matchedCombo.data.h1 : svc.data.h1;
+            const cardLead = matchedCombo ? matchedCombo.data.lead : svc.data.lead;
+            return (
+              <a
+                href={cardHref}
+                class="card-light"
+                style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;"
+              >
+                <div>
+                  <h3 style="font-size: 1.05rem; margin-bottom: 6px;">{cardTitle}</h3>
+                  <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">{cardLead}</p>
+                </div>
+                <span style="font-size: 0.86rem; font-weight: 700; color: var(--accent);">
+                  {t.seoPages.openServiceLink}
+                </span>
+              </a>
+            );
+          })
         }
       </div>
 
       {
-        allCombos.length > 0 && (
+        extraCombos.length > 0 && (
           <div>
             <h3 style="font-size: 1.2rem; margin-bottom: 12px;">{t.seoPages.targetedCombosTitle}</h3>
             <div class="link-chips">
-              {allCombos.map((c) => (
+              {extraCombos.map((c) => (
                 <a href={getLocalizedPath(lang, 'repair/' + c.data.slugKey)} class="link-chip">
                   {c.data.h1} →
                 </a>

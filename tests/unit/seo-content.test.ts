@@ -35,14 +35,14 @@ function readCollectionFiles(collectionName: string) {
 }
 
 describe('Stage 2 SEO Markdown collections integrity', () => {
-  it('contains exact expected file counts for brands (90), services (141), and combos (36)', () => {
+  it('contains exact expected file counts for brands (90), services (141), and combos (72)', () => {
     const brands = readCollectionFiles('brands');
     const services = readCollectionFiles('services');
     const combos = readCollectionFiles('combos');
 
     expect(brands).toHaveLength(90);
     expect(services).toHaveLength(141);
-    expect(combos).toHaveLength(36);
+    expect(combos).toHaveLength(72);
   });
 
   it('references only valid crmPriceIds and excludes wheel alignment / ruble copy / mojibake', async () => {
@@ -56,7 +56,7 @@ describe('Stage 2 SEO Markdown collections integrity', () => {
       ...readCollectionFiles('combos'),
     ];
 
-    expect(allEntries).toHaveLength(267);
+    expect(allEntries).toHaveLength(303);
 
     const titlesByLang: Record<string, Set<string>> = { ru: new Set(), ka: new Set(), en: new Set() };
     const descsByLang: Record<string, Set<string>> = { ru: new Set(), ka: new Set(), en: new Set() };

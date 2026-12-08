@@ -99,6 +99,19 @@ const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
     });
   }
 
+  try {
+    const activeBrand = new URLSearchParams(window.location.search).get('brand');
+    if (activeBrand && /^[a-z0-9-]+$/i.test(activeBrand)) {
+      document.querySelectorAll('.lang-switcher a[data-set-lang]').forEach((link) => {
+        const baseHref = link.getAttribute('data-base-href') || (link.getAttribute('href') || '').split('?')[0];
+        if (!link.getAttribute('data-base-href')) {
+          link.setAttribute('data-base-href', baseHref);
+        }
+        link.setAttribute('href', baseHref + '?brand=' + encodeURIComponent(activeBrand));
+      });
+    }
+  } catch (_) {}
+
   document.querySelectorAll('[data-set-lang]').forEach((link) => {
     link.addEventListener('click', () => {
       const code = link.getAttribute('data-set-lang');
