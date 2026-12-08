@@ -1,31 +1,36 @@
 :root {
-  --bg-dark: #0f1115;
-  --bg-dark-elevated: #171a21;
-  --bg-dark-card: #1c2029;
-  --bg-light: #ffffff;
-  --bg-muted: #f4f5f7;
-  --accent: #ad2424;
-  --accent-hover: #c92a2a;
-  --accent-soft: rgba(173, 36, 36, 0.12);
+  --bg-dark: #0b0d12;
+  --bg-dark-elevated: #12151d;
+  --bg-dark-card: rgba(255, 255, 255, 0.055);
+  --bg-light: #f7f7f5;
+  --bg-surface: #ffffff;
+  --bg-muted: #efefec;
+  --accent: #c11f1f;
+  --accent-hover: #dc2626;
+  --accent-soft: rgba(193, 31, 31, 0.1);
+  --accent-glow: rgba(193, 31, 31, 0.24);
   --wa-green: #25d366;
   --wa-green-dark: #16a34a;
-  --text-dark: #111318;
-  --text-muted: #5a6270;
+  --text-dark: #0f1116;
+  --text-muted: #5a616e;
   --text-on-dark: #f4f5f7;
   --text-on-dark-muted: #a8b0bf;
-  --border-dark: rgba(255, 255, 255, 0.1);
-  --border-light: #e4e7ec;
+  --border-dark: rgba(255, 255, 255, 0.12);
+  --border-light: rgba(15, 17, 22, 0.08);
 
   --font-heading: 'Manrope', 'Noto Sans Georgian', 'Noto Sans', system-ui, -apple-system, sans-serif;
   --font-body: 'Inter', 'Noto Sans Georgian', 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
   --radius-pill: 999px;
 
-  --shadow-sm: 0 2px 10px rgba(15, 17, 21, 0.06);
-  --shadow-md: 0 12px 32px rgba(15, 17, 21, 0.12);
+  --shadow-sm: 0 2px 10px rgba(15, 17, 22, 0.045), 0 1px 2px rgba(15, 17, 22, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-md: 0 16px 38px rgba(15, 17, 22, 0.08), 0 2px 6px rgba(15, 17, 22, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-accent: 0 18px 42px rgba(193, 31, 31, 0.16), 0 4px 12px rgba(193, 31, 31, 0.12);
+  --shadow-glass: 0 24px 60px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.35);
 
   --container-max: 1240px;

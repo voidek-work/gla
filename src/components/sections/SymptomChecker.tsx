@@ -86,22 +86,24 @@ export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) 
           <p>{copy.subtitle}</p>
         </div>
 
-        <div class="symptom-pills" role="tablist">
-          {symptoms.map((sym) => (
-            <button
-              key={sym.id}
-              type="button"
-              role="tab"
-              aria-selected={sym.id === active.id}
-              class={'symptom-pill' + (sym.id === active.id ? ' active' : '')}
-              onClick={() => setSelectedId(sym.id)}
-            >
-              {sym.label[lang]}
-            </button>
-          ))}
-        </div>
+        <div class="symptom-command-shell">
+          <div class="symptom-pills" role="tablist">
+            {symptoms.map((sym) => (
+              <button
+                key={sym.id}
+                type="button"
+                role="tab"
+                aria-selected={sym.id === active.id}
+                class={'symptom-pill' + (sym.id === active.id ? ' active' : '')}
+                onClick={() => setSelectedId(sym.id)}
+              >
+                <span class="symptom-dot" aria-hidden="true" />
+                <span>{sym.label[lang]}</span>
+              </button>
+            ))}
+          </div>
 
-        <div class="symptom-result">
+          <div class="symptom-result">
           <div class="grid-2" style="align-items: start;">
             <div>
               <h3 style="margin-bottom: 10px;">{active.label[lang]}</h3>
@@ -152,6 +154,7 @@ export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) 
                 {copy.askInChat}
               </button>
             </div>
+          </div>
           </div>
         </div>
       </div>

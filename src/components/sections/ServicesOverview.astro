@@ -20,22 +20,32 @@ const topBrands = BRANDS_LIST.slice(0, 18);
       <p>{t.servicesSection.subtitle}</p>
     </div>
 
-    <div class="grid-4" style="margin-bottom: 24px;">
+    <div class="bento-services-grid" style="margin-bottom: 24px;">
       {
-        SERVICE_CLUSTERS.map((cluster) => (
+        SERVICE_CLUSTERS.map((cluster, idx) => (
           <a
             href={getLocalizedPath(lang, 'services') + '#cat-' + cluster.id}
-            class="card-light"
+            class={'card-light bento-card reveal-card' + (idx === 0 ? ' bento-card-featured' : idx === 1 ? ' bento-card-wide' : '')}
             style="display: flex; flex-direction: column; justify-content: space-between;"
           >
-            <div>
-              <div class="service-card-icon">
-                <img src={cluster.icon} alt="" loading="lazy" />
+            {idx === 0 && (
+              <svg class="bento-blueprint-svg" width="132" height="88" viewBox="0 0 132 88" fill="none" aria-hidden="true">
+                <path d="M12 10H122M12 34H122M12 62H122M44 2V86M88 2V86" stroke="rgba(15,17,22,0.08)" stroke-width="1"/>
+                <rect x="44" y="34" width="44" height="28" fill="rgba(193,31,31,0.14)"/>
+                <rect x="88" y="62" width="18" height="16" fill="#0f1116"/>
+              </svg>
+            )}
+            <div style="position: relative; z-index: 1;">
+              <div class="bento-card-head">
+                <div class="service-card-icon" style="margin-bottom: 0;">
+                  <img src={cluster.icon} alt="" loading="lazy" />
+                </div>
+                <span class="bento-index">0{idx + 1} ↗</span>
               </div>
-              <h3 style="font-size: 1.12rem; margin-bottom: 8px;">{cluster.title[lang]}</h3>
+              <h3 style="font-size: 1.15rem; margin: 14px 0 8px;">{cluster.title[lang]}</h3>
               <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">{cluster.description[lang]}</p>
             </div>
-            <div class="price-tags-row">
+            <div class="price-tags-row" style="position: relative; z-index: 1;">
               {cluster.examples[lang].split('·').map((part) => (
                 <span class="price-tag">{part.trim()}</span>
               ))}
@@ -45,23 +55,26 @@ const topBrands = BRANDS_LIST.slice(0, 18);
       }
 
       <div
-        class="card-dark"
+        class="card-dark bento-card bento-card-dark reveal-card"
         style="color: #fff; display: flex; flex-direction: column; justify-content: space-between;"
       >
         <div>
-          <div class="eyebrow" style="margin-bottom: 8px;">{t.nav.services}</div>
-          <h3 style="font-size: 1.18rem; color: #fff;">45+ {t.nav.services.toLowerCase()}</h3>
+          <div class="bento-card-head" style="margin-bottom: 14px;">
+            <span class="mono-pill">ALL SYSTEMS</span>
+            <span class="bento-index" style="color: #f87171;">45+</span>
+          </div>
+          <h3 style="font-size: 1.25rem; color: #fff;">45+ {t.nav.services.toLowerCase()}</h3>
           <p style="margin: 0; font-size: 0.9rem; color: var(--text-on-dark-muted);">
             {t.servicesSection.subtitle}
           </p>
         </div>
-        <a href={getLocalizedPath(lang, 'services')} class="btn btn-primary btn-sm" style="margin-top: 16px;">
+        <a href={getLocalizedPath(lang, 'services')} class="btn btn-primary btn-sm" style="margin-top: 18px;">
           {t.servicesSection.allServicesBtn}
         </a>
       </div>
     </div>
 
-    <div class="card-light" style="background: var(--bg-muted); margin-top: 40px;">
+    <div class="card-light brands-bento-panel reveal-card" style="margin-top: 36px;">
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px;">
         <div>
           <div class="eyebrow">{t.servicesSection.brandsEyebrow}</div>
