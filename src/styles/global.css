@@ -388,9 +388,7 @@ h4 {
 }
 
 .hero-section .video-bg-media {
-  object-position: center 20%;
-  transform: scale(1.18);
-  transform-origin: center top;
+  object-position: center 35%;
 }
 
 .hero-section .video-bg-overlay {
@@ -418,8 +416,8 @@ h4 {
       radial-gradient(circle at 82% 26%, rgba(173, 36, 36, 0.14) 0%, transparent 46%),
       linear-gradient(90deg,
         rgba(15, 17, 21, 0.93) 0%,
-        rgba(15, 17, 21, 0.78) 45%,
-        rgba(15, 17, 21, 0.34) 100%);
+        rgba(15, 17, 21, 0.80) 45%,
+        rgba(15, 17, 21, 0.48) 100%);
   }
 }
 

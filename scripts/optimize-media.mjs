@@ -10,12 +10,12 @@ const videoOutDir = path.join(rootDir, 'public', 'video');
 const postersDir = path.join(rootDir, 'public', 'img', 'posters');
 
 const SLOTS = [
-  { slot: 'hero', maxWidth: 1920, crfMp4: 25, crfWebm: 33 },
-  { slot: 'hero-mobile', maxWidth: 1080, crfMp4: 26, crfWebm: 34 },
-  { slot: 'diagnostics', maxWidth: 1920, crfMp4: 26, crfWebm: 34 },
-  { slot: 'vin-parts', maxWidth: 1920, crfMp4: 26, crfWebm: 34 },
-  { slot: 'equipment', maxWidth: 1920, crfMp4: 26, crfWebm: 34 },
-  { slot: 'whatsapp-report', maxWidth: 720, crfMp4: 27, crfWebm: 35 },
+  { slot: 'hero', maxWidth: 1920, crfMp4: 20, crfWebm: 25, cropBottomPct: 0.12 },
+  { slot: 'hero-mobile', maxWidth: 1080, crfMp4: 21, crfWebm: 26, cropBottomPct: 0.12 },
+  { slot: 'diagnostics', maxWidth: 1920, crfMp4: 21, crfWebm: 26 },
+  { slot: 'vin-parts', maxWidth: 1920, crfMp4: 21, crfWebm: 26 },
+  { slot: 'equipment', maxWidth: 1920, crfMp4: 21, crfWebm: 26 },
+  { slot: 'whatsapp-report', maxWidth: 720, crfMp4: 22, crfWebm: 28 },
 ];
 
 const VIDEO_EXTS = ['.mp4', '.mov', '.webm', '.mkv'];
@@ -52,7 +52,10 @@ for (const cfg of SLOTS) {
   const input = findRawInput(cfg.slot);
   if (!input) continue;
 
-  const scaleFilter = "scale='min(" + cfg.maxWidth + ",iw)':-2";
+  const scalePart = "scale='min(" + cfg.maxWidth + ",iw)':-2";
+  const vfFilter = cfg.cropBottomPct
+    ? 'crop=iw:floor(ih*' + (1 - cfg.cropBottomPct).toFixed(2) + '/2)*2:0:0,' + scalePart
+    : scalePart;
   const mp4Out = path.join(videoOutDir, cfg.slot + '.mp4');
   const webmOut = path.join(videoOutDir, cfg.slot + '.webm');
   const posterOut = path.join(videoOutDir, cfg.slot + '-poster.webp');
@@ -76,7 +79,7 @@ for (const cfg of SLOTS) {
     '-movflags',
     '+faststart',
     '-vf',
-    scaleFilter,
+    vfFilter,
     mp4Out,
   ]);
 
@@ -90,12 +93,18 @@ for (const cfg of SLOTS) {
     String(cfg.crfWebm),
     '-b:v',
     '0',
+    '-row-mt',
+    '1',
+    '-deadline',
+    'good',
+    '-cpu-used',
+    '2',
     '-vf',
-    scaleFilter,
+    vfFilter,
     webmOut,
   ]);
 
-  runFfmpeg(['-i', input, '-vframes', '1', '-q:v', '82', '-vf', scaleFilter, posterOut]);
+  runFfmpeg(['-i', input, '-vframes', '1', '-q:v', '88', '-vf', vfFilter, posterOut]);
   processedVideos++;
 }
 
