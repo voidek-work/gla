@@ -349,7 +349,7 @@ h4 {
   min-height: calc(100svh - 70px);
   display: flex;
   align-items: center;
-  padding: 40px 0 48px;
+  padding: 28px 0 36px;
 }
 
 .hero-layout {
@@ -382,13 +382,13 @@ h4 {
   font-size: clamp(1.85rem, 3.8vw, 3.05rem);
   font-weight: 800;
   color: #ffffff;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .hero-subtitle {
   font-size: clamp(1rem, 1.6vw, 1.15rem);
   color: #d0d5df;
-  margin: 0 0 22px;
+  margin: 0 0 18px;
   max-width: 620px;
 }
 
@@ -410,14 +410,80 @@ h4 {
   color: #fecaca;
   font-size: 0.88rem;
   font-weight: 600;
-  margin-bottom: 22px;
+  margin-bottom: 12px;
+}
+
+.hero-location-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.hero-location-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 0.88rem;
+  color: #f4f5f7;
+}
+
+.hero-address-link {
+  font-weight: 700;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.hero-address-link:hover {
+  text-decoration: underline;
+}
+
+.hero-hours-sep,
+.hero-hours-text {
+  color: #b8c0cf;
+  font-size: 0.84rem;
+}
+
+.hero-location-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-map-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f4f5f7;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hero-map-pill:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.34);
 }
 
 .hero-trust-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 20px;
-  padding-top: 22px;
+  padding-top: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 

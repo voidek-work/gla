@@ -58,6 +58,48 @@ const vinPreset =
         <span>{t.hero.offerBadge}</span>
       </div>
 
+      <div class="hero-location-bar">
+        <div class="hero-location-main">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <a href="#contacts" class="hero-address-link">{settings.address}</a>
+          <span class="hero-hours-sep" aria-hidden="true">·</span>
+          <span class="hero-hours-text">{settings.workingHours.label[lang]}</span>
+        </div>
+        <div class="hero-location-actions">
+          <a
+            href="https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hero-map-pill"
+            data-track="route_click"
+          >
+            {t.hero.mapGoogle} ↗
+          </a>
+          <a
+            href="https://yandex.ru/maps/?pt=41.6104269,41.6256318&z=16&l=map"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hero-map-pill"
+            data-track="route_click"
+          >
+            {t.hero.mapYandex} ↗
+          </a>
+          <button
+            type="button"
+            class="hero-map-pill"
+            id="hero-copy-address"
+            data-address={settings.address}
+            data-copy-label={t.hero.copyAddress}
+            data-copied-label={t.hero.copiedAddress}
+          >
+            {t.hero.copyAddress}
+          </button>
+        </div>
+      </div>
+
       <div class="hero-trust-row">
         {
           t.hero.trustItems.map((item, idx) => (
@@ -100,4 +142,22 @@ const vinPreset =
   }
 
   loadNearestSlot();
+
+  const copyBtn = document.getElementById('hero-copy-address');
+  if (copyBtn) {
+    let resetTimer: number | undefined;
+    copyBtn.addEventListener('click', async () => {
+      const addr = copyBtn.getAttribute('data-address') || '';
+      const copyLabel = copyBtn.getAttribute('data-copy-label') || 'Copy';
+      const copiedLabel = copyBtn.getAttribute('data-copied-label') || 'Copied';
+      try {
+        await navigator.clipboard?.writeText(addr);
+      } catch (_) {}
+      copyBtn.textContent = '✓ ' + copiedLabel;
+      if (resetTimer) window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        copyBtn.textContent = copyLabel;
+      }, 2000);
+    });
+  }
 </script>

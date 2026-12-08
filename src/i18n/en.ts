@@ -33,6 +33,10 @@ export const en = {
     ctaBook: 'Book Diagnostics',
     ctaVin: 'Get VIN Quote on WhatsApp',
     offerBadge: 'Chassis diagnostics 0 ₾ — we credit the 30 ₾ fee toward your repair with us',
+    mapGoogle: 'Google Maps',
+    mapYandex: 'Yandex',
+    copyAddress: 'Copy',
+    copiedAddress: 'Copied',
     trustItems: [
       { value: '4.9 ★', label: 'Yandex & Google' },
       { value: '10,000+', label: 'completed repairs' },

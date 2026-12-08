@@ -33,6 +33,10 @@ export const ka = {
     ctaBook: 'ჩაწერა დიაგნოსტიკაზე',
     ctaVin: 'ფასის გაგება VIN-ით WhatsApp-ში',
     offerBadge: 'სავალი ნაწილის დიაგნოსტიკა 0 ₾ — 30 ₾ ჩაითვლება რემონტის ღირებულებაში',
+    mapGoogle: 'Google Maps',
+    mapYandex: 'Yandex',
+    copyAddress: 'კოპირება',
+    copiedAddress: 'დაკოპირდა',
     trustItems: [
       { value: '4.9 ★', label: 'Yandex და Google' },
       { value: '10 000+', label: 'წარმატებული რემონტი' },

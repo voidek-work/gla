@@ -33,6 +33,10 @@ export const ru = {
     ctaBook: 'Записаться на диагностику',
     ctaVin: 'Узнать цену по VIN в WhatsApp',
     offerBadge: 'Диагностика ходовой 0 ₾ — зачтём 30 ₾ в стоимость ремонта при ремонте у нас',
+    mapGoogle: 'Google Maps',
+    mapYandex: 'Яндекс',
+    copyAddress: 'Копировать',
+    copiedAddress: 'Скопировано',
     trustItems: [
       { value: '4.9 ★', label: 'Яндекс и Google' },
       { value: '10 000+', label: 'успешных ремонтов' },

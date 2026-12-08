@@ -76,6 +76,15 @@ test.describe('Responsive layout and navigation', () => {
       const box = await bookBtn.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.x + box!.width).toBeLessThanOrEqual(vp.width);
+
+      const locationBar = page.locator('.hero-location-bar');
+      await expect(locationBar).toBeVisible();
+      await expect(locationBar).toContainText('112 Nevrestan Shashikashvili, Batumi');
+      await expect(locationBar.locator('a[href*="maps.app.goo.gl"]')).toBeVisible();
+      await expect(locationBar.locator('a[href*="yandex.ru/maps"]')).toBeVisible();
+      const locBox = await locationBar.boundingBox();
+      expect(locBox).not.toBeNull();
+      expect(locBox!.y + locBox!.height).toBeLessThanOrEqual(vp.height);
     }
 
     // Verify laptop hero fills 1366x768 viewport cleanly, calculator is sticky, and promo tiles align side-by-side
