@@ -381,12 +381,10 @@ h4 {
   inset: 0;
   background:
     radial-gradient(circle at 82% 28%, rgba(173, 36, 36, 0.22) 0%, transparent 52%),
-    linear-gradient(
-      90deg,
+    linear-gradient(90deg,
       rgba(15, 17, 21, 0.94) 0%,
       rgba(15, 17, 21, 0.84) 52%,
-      rgba(15, 17, 21, 0.65) 100%
-    );
+      rgba(15, 17, 21, 0.65) 100%);
 }
 
 .section-content-z {
@@ -501,10 +499,12 @@ h4 {
 }
 
 @keyframes gla-slot-pulse {
+
   0%,
   100% {
     box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.28);
   }
+
   50% {
     box-shadow: 0 0 0 7px rgba(37, 211, 102, 0);
   }
@@ -1501,43 +1501,56 @@ h4 {
   .sticky-mobile-bar {
     display: none;
   }
+
   .chat-launcher-wrap {
     display: flex;
   }
+
   .site-footer {
     padding: 64px 0 40px;
   }
+
   .hero-trust-row {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
   .grid-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .bento-services-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .calc-grid {
     grid-template-columns: 1.45fr 1fr;
   }
+
   .calc-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .second-opinion-strip {
     flex-direction: row;
     align-items: center;
   }
+
   .steps-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+
   .reviews-track {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .footer-grid {
     grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
   }
@@ -1547,35 +1560,45 @@ h4 {
   .desktop-nav {
     display: flex;
   }
+
   .burger-btn {
     display: none;
   }
+
   .grid-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
   .grid-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
   .bento-services-grid {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
+
   .bento-card {
     grid-column: span 4;
   }
+
   .bento-card-featured,
   .bento-card-wide {
     grid-column: span 6;
   }
+
   .symptom-command-shell {
     grid-template-columns: minmax(290px, 0.85fr) minmax(0, 1.35fr);
     gap: 24px;
   }
+
   .symptom-pills {
     flex-direction: column;
   }
+
   .symptom-pill {
     width: 100%;
   }
+
   .reviews-track {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1878,6 +1901,7 @@ h4 {
   from {
     transform: scaleX(0);
   }
+
   to {
     transform: scaleX(1);
   }
@@ -1889,6 +1913,7 @@ h4 {
     translate: 0 44px;
     scale: 0.95;
   }
+
   to {
     opacity: 1;
     translate: 0 0;
@@ -1908,12 +1933,13 @@ h4 {
 }
 
 @supports (animation-timeline: view()) {
+
   .reveal-card,
   .section-header,
   .symptom-result,
   .second-opinion-strip,
   .phone-mockup,
-  .reviews-track > article {
+  .reviews-track>article {
     animation-name: gla-reveal-up;
     animation-duration: 1ms;
     animation-duration: auto;
@@ -1926,6 +1952,7 @@ h4 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .slot-dot,
   .scroll-progress-bar,
   .reveal-card,
@@ -1933,7 +1960,7 @@ h4 {
   .symptom-result,
   .second-opinion-strip,
   .phone-mockup,
-  .reviews-track > article {
+  .reviews-track>article {
     animation: none !important;
     translate: none !important;
     scale: none !important;
@@ -1997,9 +2024,11 @@ h4 {
     grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
     gap: 40px;
   }
+
   .bento-card-featured:has(.bento-creative-img) {
     padding-right: 176px;
   }
+
   .bento-creative-img {
     display: block;
     position: absolute;
@@ -2009,7 +2038,13 @@ h4 {
     max-height: 165px;
     z-index: 0;
     filter: drop-shadow(0 16px 26px rgba(15, 17, 22, 0.18));
+
+    right: -14px;
+    bottom: -20px;
+    width: 280px;
+    max-height: 280px;
   }
+
   .promo-creative-img {
     display: block;
     position: absolute;
@@ -2020,6 +2055,7 @@ h4 {
     z-index: 0;
     filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.36));
   }
+
   .fleet-creative-img {
     display: block;
     width: 170px;
