@@ -1,4 +1,5 @@
 ---
+import { resolveCreativeAsset } from '../../lib/creatives';
 import { getDict } from '../../lib/i18n';
 import type { Lang } from '../../lib/types';
 
@@ -8,6 +9,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = getDict(lang);
+const secondOpinionCreative = resolveCreativeAsset('second-opinion');
 const estimatePreset =
   lang === 'ka'
     ? 'გამარჯობა! მინდა გადაამოწმოთ სხვა სერვისის ხარჯთაღრიცხვა.'
@@ -23,6 +25,15 @@ const estimatePreset =
         <h3 style="font-size: 1.35rem; margin-bottom: 8px; color: #fff;">{t.secondOpinion.title}</h3>
         <p style="margin: 0; font-size: 0.95rem; color: #d0d5df;">{t.secondOpinion.text}</p>
       </div>
+      {secondOpinionCreative && (
+        <img
+          src={secondOpinionCreative}
+          alt=""
+          class="second-opinion-creative-img"
+          loading="lazy"
+          aria-hidden="true"
+        />
+      )}
       <button
         type="button"
         class="btn btn-wa"
