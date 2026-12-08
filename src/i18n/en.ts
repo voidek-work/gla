@@ -142,6 +142,18 @@ export const en = {
     checkLabel: 'Labor:',
     durationLabel: 'Time:',
     reviewsTitle: 'Customer Reviews in Batumi',
+    insta: {
+      badge: '@sto_batumi · 5,000+ followers',
+      title: 'Real Daily Work Inside Our Batumi Bay',
+      subtitle: 'Watch real repairs, auto-electrical diagnostics, welding, and VIN parts matching on our Instagram.',
+      cta: 'Watch Reels on Instagram ↗',
+      cards: [
+        { tag: 'Auto Electrical', caption: 'OBD fault scanning, wiring repairs & module soldering' },
+        { tag: 'Welding & Heavy Mech', caption: 'Exhaust welding, suspension work & tough lift jobs' },
+        { tag: 'VIN Spare Parts', caption: 'Exact part matching delivered right for your appointment' },
+        { tag: 'Lift Video Reports', caption: 'We film worn parts and finished work on the lift' },
+      ],
+    },
   },
   promotions: {
     eyebrow: 'Savings From Visit One',

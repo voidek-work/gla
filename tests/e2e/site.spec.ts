@@ -118,6 +118,10 @@ test.describe('Responsive layout and navigation', () => {
     expect(layoutMetrics.tileCount).toBeGreaterThanOrEqual(2);
     expect(layoutMetrics.tile0Top).toBe(layoutMetrics.tile1Top);
     expect(layoutMetrics.tile0Height).toBe(layoutMetrics.tile1Height);
+    // Check @sto_batumi live Reels showcase renders with Instagram link
+    const instaStrip = page.locator('.insta-strip');
+    await expect(instaStrip).toBeVisible();
+    await expect(instaStrip.locator('a[href="https://www.instagram.com/sto_batumi/"]').first()).toBeVisible();
   });
 
   test('navigates all Stage 1 hub pages and preserves path on language switch', async ({ page }) => {

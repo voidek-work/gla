@@ -9,6 +9,12 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = getDict(lang);
+const reelThumbnails = [
+  '/img/posters/diagnostics-poster.webp',
+  '/img/posters/equipment-poster.webp',
+  '/img/posters/parts-poster.webp',
+  '/img/posters/report-poster.webp',
+];
 ---
 
 <section class="section section-muted" id="reviews">
@@ -42,6 +48,45 @@ const t = getDict(lang);
           </div>
         ))
       }
+    </div>
+
+    <div class="insta-strip">
+      <div class="insta-strip-head">
+        <div>
+          <span class="insta-badge">{t.cases.insta.badge}</span>
+          <h3 style="color: #fff; font-size: 1.45rem; margin: 8px 0 6px;">{t.cases.insta.title}</h3>
+          <p style="margin: 0; color: #b8c0cf; font-size: 0.94rem; max-width: 620px;">
+            {t.cases.insta.subtitle}
+          </p>
+        </div>
+        <a
+          href="https://www.instagram.com/sto_batumi/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary btn-sm"
+        >
+          {t.cases.insta.cta}
+        </a>
+      </div>
+
+      <div class="insta-reels-grid">
+        {
+          t.cases.insta.cards.map((card, idx) => (
+            <a
+              href="https://www.instagram.com/sto_batumi/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="insta-reel-card"
+            >
+              <img src={reelThumbnails[idx] || '/img/posters/service-exterior.webp'} alt={card.tag} loading="lazy" />
+              <div class="insta-reel-overlay">
+                <span class="insta-reel-tag">{card.tag}</span>
+                <p class="insta-reel-caption">{card.caption}</p>
+              </div>
+            </a>
+          ))
+        }
+      </div>
     </div>
 
     <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
