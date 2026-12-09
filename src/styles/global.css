@@ -563,6 +563,7 @@ h4 {
 }
 
 @media (min-width: 640px) {
+
   .slot-pill-sep,
   .slot-pill-spec {
     display: inline;
@@ -595,6 +596,7 @@ h4 {
 }
 
 @keyframes gla-slot-pulse {
+
   0%,
   100% {
     box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.28);
@@ -1296,16 +1298,21 @@ h4 {
 
 /* Second Opinion Strip */
 .second-opinion-strip {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(135deg, #1b1f29 0%, #2b1417 100%);
   border: 1px solid rgba(248, 113, 113, 0.25);
   border-radius: var(--radius-md);
   padding: 28px;
   color: #ffffff;
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-  justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+}
+
+.second-opinion-content {
+  position: relative;
+  z-index: 1;
+  max-width: 660px;
 }
 
 /* Unified Promotions Tile Grid */
@@ -2171,6 +2178,14 @@ h4 {
 .fleet-bento-card {
   position: relative;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.fleet-bento-content {
+  position: relative;
+  z-index: 1;
+  max-width: 660px;
 }
 
 @media (min-width: 1024px) {
@@ -2198,27 +2213,45 @@ h4 {
   .promo-creative-img {
     display: block;
     position: absolute;
-    right: 14px;
-    bottom: 10px;
-    width: 155px;
-    max-height: 145px;
+    right: 0;
+    bottom: 0;
+    width: 240px;
+    max-height: 240px;
     z-index: 0;
     filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.36));
   }
 
+  .fleet-bento-card:has(.fleet-creative-img) {
+    min-height: 244px;
+    padding: 32px 320px 32px 32px;
+  }
+
   .fleet-creative-img {
     display: block;
-    width: 170px;
-    max-height: 96px;
-    flex-shrink: 0;
-    filter: drop-shadow(0 12px 22px rgba(15, 17, 22, 0.18));
+    position: absolute;
+    right: 6px;
+    bottom: 0;
+    height: 114%;
+    width: auto;
+    max-width: none;
+    z-index: 0;
+    filter: drop-shadow(0 12px 22px rgba(15, 17, 22, 0.14));
+  }
+
+  .second-opinion-strip:has(.second-opinion-creative-img) {
+    min-height: 244px;
+    padding: 32px 320px 32px 32px;
   }
 
   .second-opinion-creative-img {
     display: block;
-    width: 150px;
-    max-height: 110px;
-    flex-shrink: 0;
+    position: absolute;
+    right: 10px;
+    bottom: 0;
+    height: 108%;
+    width: auto;
+    max-width: none;
+    z-index: 0;
     filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.4));
   }
 }
