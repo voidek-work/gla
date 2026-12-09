@@ -21,6 +21,28 @@ describe('crmAdapter HMAC verification', () => {
     expect(crmAdapter.verifyWebhookSignature(rawBody, 'sha256=deadbeef')).toBe(false);
     delete process.env.CRM_WEBHOOK_SECRET;
   });
+
+  it('filters past Tbilisi slots for today and advances nearestSlot', () => {
+    const eveningNow = new Date('2026-12-09T13:45:00Z'); // 17:45 Asia/Tbilisi
+    const filtered = crmAdapter.filterFutureSlots(
+      {
+        nearestSlot: { date: '2026-12-09', time: '10:00' },
+        days: [
+          { date: '2026-12-09', slots: ['10:00', '17:55', '18:30'] },
+          { date: '2026-12-10', slots: ['10:00', '11:00'] },
+        ],
+        fallback: false,
+      },
+      eveningNow
+    );
+    expect(filtered.days[0]).toEqual({ date: '2026-12-09', slots: ['18:30'] });
+    expect(filtered.nearestSlot).toEqual({ date: '2026-12-09', time: '18:30' });
+
+    const lateNow = new Date('2026-12-09T14:50:00Z'); // 18:50 Asia/Tbilisi
+    const mockSlots = crmAdapter.generateMockSlots(3, lateNow);
+    expect(mockSlots.days[0].date).toBe('2026-12-10');
+    expect(mockSlots.nearestSlot).toEqual({ date: '2026-12-10', time: '10:30' });
+  });
 });
 
 describe('Express backend API (CRM_MOCK=true)', () => {
@@ -125,12 +147,25 @@ describe('Express backend API (CRM_MOCK=true)', () => {
     });
     expect(whRes.status).toBe(200);
 
+    const whPhoneRes = await fetch(BASE_URL + '/api/webhooks/crm/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phone: '995 591-000-333',
+        sender: 'manager',
+        managerName: 'Александр',
+        text: 'Ответ по нормализованному номеру',
+      }),
+    });
+    expect(whPhoneRes.status).toBe(200);
+
     const histRes = await fetch(BASE_URL + '/api/chat/history?sessionToken=' + encodeURIComponent(sessionToken));
     expect(histRes.status).toBe(200);
     const hist = await histRes.json();
-    expect(hist.messages.length).toBeGreaterThanOrEqual(2);
+    expect(hist.messages.length).toBeGreaterThanOrEqual(3);
     expect(hist.messages.some((m: any) => m.sender === 'visitor' && m.text.includes('ШРУСа'))).toBe(true);
     expect(hist.messages.some((m: any) => m.sender === 'manager' && m.text.includes('120 лари'))).toBe(true);
+    expect(hist.messages.some((m: any) => m.sender === 'manager' && m.text.includes('нормализованному номеру'))).toBe(true);
   });
 
   it('returns mock promotions when DB is unavailable in CRM_MOCK mode', async () => {

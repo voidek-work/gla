@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { resolveApiBase } from '../../lib/api-base';
 import { trackEvent } from '../../lib/analytics';
+import {
+  formatBookingDatePill,
+  formatConfirmationDateTime,
+  isPastSlotInTbilisi,
+} from '../../lib/date-format';
 import type { Lang } from '../../lib/types';
 
 interface PriceOption {
@@ -35,8 +40,9 @@ interface Props {
     commentLabel: string;
     commentPlaceholder: string;
     slotsLoading: string;
-    slotsFallbackNote: string;
-    intervals: readonly string[];
+    slotsUnavailableNote: string;
+    askManagerBtn: string;
+    confirmationPendingTime: string;
     nameLabel: string;
     namePlaceholder: string;
     phoneLabel: string;
@@ -57,19 +63,6 @@ interface Props {
   priceOptions: PriceOption[];
   brands: string[];
   address: string;
-}
-
-function getNextBusinessDays(count: number): string[] {
-  const days: string[] = [];
-  const d = new Date();
-  while (days.length < count) {
-    const day = d.getDay();
-    if (day !== 0 && day !== 6) {
-      days.push(d.toISOString().slice(0, 10));
-    }
-    d.setDate(d.getDate() + 1);
-  }
-  return days;
 }
 
 function downloadIcs(dateStr: string, timeStr: string, address: string, title: string) {
@@ -117,7 +110,7 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
   const [showOptionalDetails, setShowOptionalDetails] = useState(false);
 
   const [slotsLoading, setSlotsLoading] = useState(false);
-  const [slotsFallback, setSlotsFallback] = useState(false);
+  const [slotsUnavailable, setSlotsUnavailable] = useState(false);
   const [days, setDays] = useState<DaySlots[]>([]);
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
@@ -132,32 +125,41 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
 
   const loadSlots = async (primaryServiceId?: string) => {
     setSlotsLoading(true);
-    setSlotsFallback(false);
+    setSlotsUnavailable(false);
     try {
       const qs = new URLSearchParams({ days: '10' });
       if (primaryServiceId) qs.set('serviceId', primaryServiceId);
       const res = await fetch(resolveApiBase() + '/api/booking/slots?' + qs.toString());
       if (!res.ok) throw new Error('slots error');
       const data = await res.json();
-      if (data && Array.isArray(data.days) && data.days.length > 0 && !data.fallback) {
-        setDays(data.days);
-        const firstDay = data.days.find((d: DaySlots) => d.slots && d.slots.length > 0) || data.days[0];
-        if (firstDay) {
-          setSelectedDate(firstDay.date);
-          setSelectedTime(firstDay.slots?.[0] || copy.intervals[0]);
+      if (data && !data.fallback && Array.isArray(data.days)) {
+        const now = new Date();
+        const futureDays: DaySlots[] = data.days
+          .map((d: DaySlots) => ({
+            date: String(d.date || ''),
+            slots: Array.isArray(d.slots)
+              ? d.slots.filter((slot) => !isPastSlotInTbilisi(String(d.date || ''), String(slot), now))
+              : [],
+          }))
+          .filter((d: DaySlots) => d.date && d.slots.length > 0);
+
+        if (futureDays.length > 0) {
+          setDays(futureDays);
+          setSelectedDate(futureDays[0].date);
+          setSelectedTime(futureDays[0].slots[0] || '');
+          setSlotsUnavailable(false);
+          return;
         }
-      } else {
-        throw new Error('empty slots');
       }
+      setDays([]);
+      setSelectedDate('');
+      setSelectedTime('');
+      setSlotsUnavailable(true);
     } catch (_) {
-      setSlotsFallback(true);
-      const fallbackDays = getNextBusinessDays(6).map((date) => ({
-        date,
-        slots: [...copy.intervals],
-      }));
-      setDays(fallbackDays);
-      setSelectedDate(fallbackDays[0]?.date || '');
-      setSelectedTime(copy.intervals[0]);
+      setDays([]);
+      setSelectedDate('');
+      setSelectedTime('');
+      setSlotsUnavailable(true);
     } finally {
       setSlotsLoading(false);
     }
@@ -218,6 +220,15 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
     setIsOpen(false);
     document.body.classList.remove('modal-open');
   };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') closeModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
 
   const toggleQuickService = (id: string) => {
     setServiceIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -325,19 +336,21 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
               {copy.successText} <strong>{confirmedRef}</strong>
             </p>
             <p style="font-size: 0.92rem; color: var(--text-muted); margin: 0 0 18px;">
-              {selectedDate} · {selectedTime}
+              {selectedDate ? formatConfirmationDateTime(selectedDate, selectedTime, lang) : copy.confirmationPendingTime}
               <br />
               {copy.successSub}
             </p>
 
             <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-              <button
-                type="button"
-                class="btn btn-outline-dark btn-sm"
-                onClick={() => downloadIcs(selectedDate, selectedTime, address, 'Georgia Like Auto')}
-              >
-                📅 {copy.addCalendarBtn}
-              </button>
+              {selectedDate && selectedTime && (
+                <button
+                  type="button"
+                  class="btn btn-outline-dark btn-sm"
+                  onClick={() => downloadIcs(selectedDate, selectedTime, address, 'Georgia Like Auto')}
+                >
+                  📅 {copy.addCalendarBtn}
+                </button>
+              )}
               <a
                 href="https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA"
                 target="_blank"
@@ -413,22 +426,34 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
                 <div class="field-label">{copy.dateSectionLabel}</div>
                 {slotsLoading ? (
                   <p style="color: var(--text-muted); font-size: 0.9rem;">{copy.slotsLoading}</p>
+                ) : slotsUnavailable ? (
+                  <div style="padding: 12px 14px; border-radius: 10px; background: var(--bg-muted); border: 1px solid var(--border-light);">
+                    <p style="font-size: 0.86rem; color: var(--text-muted); margin: 0 0 10px; line-height: 1.45;">
+                      {copy.slotsUnavailableNote}
+                    </p>
+                    <button
+                      type="button"
+                      class="btn btn-outline-dark btn-sm"
+                      data-slots-ask-manager
+                      onClick={() => {
+                        closeModal();
+                        window.dispatchEvent(new CustomEvent('gla:open-chat', { detail: { prefillText: '' } }));
+                      }}
+                    >
+                      {copy.askManagerBtn}
+                    </button>
+                  </div>
                 ) : (
                   <div>
-                    {slotsFallback && (
-                      <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0 0 8px;">
-                        {copy.slotsFallbackNote}
-                      </p>
-                    )}
-
                     <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
                       {days.slice(0, 6).map((d) => (
                         <button
                           key={d.date}
                           type="button"
+                          data-booking-date={d.date}
                           onClick={() => {
                             setSelectedDate(d.date);
-                            setSelectedTime(d.slots[0] || copy.intervals[0]);
+                            setSelectedTime(d.slots[0] || '');
                           }}
                           style={
                             'padding: 7px 11px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.82rem; border: 1px solid ' +
@@ -439,7 +464,7 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
                             (d.date === selectedDate ? '#fff' : 'var(--text-dark)')
                           }
                         >
-                          {d.date.slice(5)}
+                          {formatBookingDatePill(d.date, lang)}
                         </button>
                       ))}
                     </div>

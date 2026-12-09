@@ -5,11 +5,12 @@ let nextSessionId = 1;
 let nextMsgId = 1;
 
 function createStorage(pool) {
-  const allowMemoryFallback = process.env.CRM_MOCK === 'true';
+  const allowMemoryFallback =
+    process.env.CRM_MOCK === 'true' || process.env.ALLOW_MEMORY_STORAGE === 'true';
   const useMemoryDirectly = allowMemoryFallback && process.env.USE_PG_IN_MOCK !== 'true';
 
   if (useMemoryDirectly) {
-    console.log('[storage] CRM_MOCK=true: using in-memory store');
+    console.log('[storage] Using in-memory store (CRM_MOCK or ALLOW_MEMORY_STORAGE enabled)');
   }
 
   async function tryPg(fn, fallbackFn) {
@@ -112,7 +113,10 @@ function createStorage(pool) {
       );
     },
 
-    async findSessionByTokenOrPhone({ sessionToken, phone }) {
+    async findSessionByTokenOrPhone({ sessionToken, phone, crmConversationId }) {
+      const normalizeDigits = (val) => String(val || '').replace(/\D/g, '');
+      const targetDigits = normalizeDigits(phone);
+
       return tryPg(
         async () => {
           if (sessionToken) {
@@ -121,10 +125,17 @@ function createStorage(pool) {
             ]);
             if (rows[0]) return rows[0];
           }
-          if (phone) {
+          if (crmConversationId) {
             const { rows } = await pool.query(
-              'SELECT * FROM chat_sessions WHERE phone = $1 ORDER BY last_active_at DESC LIMIT 1',
-              [phone]
+              'SELECT * FROM chat_sessions WHERE crm_conversation_id = $1 ORDER BY last_active_at DESC LIMIT 1',
+              [crmConversationId]
+            );
+            if (rows[0]) return rows[0];
+          }
+          if (targetDigits) {
+            const { rows } = await pool.query(
+              "SELECT * FROM chat_sessions WHERE regexp_replace(COALESCE(phone, ''), '[^0-9]', '', 'g') = $1 ORDER BY last_active_at DESC LIMIT 1",
+              [targetDigits]
             );
             if (rows[0]) return rows[0];
           }
@@ -134,10 +145,15 @@ function createStorage(pool) {
           if (sessionToken && memorySessions.has(sessionToken)) {
             return memorySessions.get(sessionToken);
           }
-          if (phone) {
-            for (const s of memorySessions.values()) {
-              if (s.phone === phone) return s;
-            }
+          if (crmConversationId) {
+            const all = Array.from(memorySessions.values()).reverse();
+            const byConv = all.find((s) => s.crm_conversation_id === crmConversationId);
+            if (byConv) return byConv;
+          }
+          if (targetDigits) {
+            const all = Array.from(memorySessions.values()).reverse();
+            const byPhone = all.find((s) => normalizeDigits(s.phone) === targetDigits);
+            if (byPhone) return byPhone;
           }
           return null;
         }

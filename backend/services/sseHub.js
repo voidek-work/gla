@@ -33,16 +33,19 @@ function removeClient(sessionToken, res) {
 
 function pushMessage(sessionToken, payload) {
   const set = clientsBySession.get(sessionToken);
-  if (!set || set.size === 0) return;
+  if (!set || set.size === 0) return 0;
 
+  let delivered = 0;
   const data = 'data: ' + JSON.stringify(payload) + '\n\n';
   for (const res of set) {
     try {
       res.write(data);
+      delivered++;
     } catch (_) {
       removeClient(sessionToken, res);
     }
   }
+  return delivered;
 }
 
 module.exports = {

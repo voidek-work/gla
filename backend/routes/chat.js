@@ -173,6 +173,8 @@ function createChatRouter(storage) {
       return res.status(400).end();
     }
 
+    storage.upsertChatSession({ sessionToken }).catch(() => {});
+
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache, no-transform',

@@ -11,13 +11,23 @@ function createWebhooksRouter(storage) {
   const verifyMiddleware = (req, res, next) => {
     const sig = req.get('X-CRM-Signature') || '';
     if (!crmAdapter.verifyWebhookSignature(req.rawBody, sig)) {
+      console.warn('[webhooks/crm] Invalid HMAC signature on', req.path);
       return res.status(401).json({ error: 'Invalid webhook signature' });
     }
     return next();
   };
 
   router.post('/chat', verifyMiddleware, async (req, res) => {
-    const { sessionId, phone, sender = 'manager', managerName, text, attachments = [], crmMessageId } = req.body || {};
+    const {
+      sessionId,
+      phone,
+      crmConversationId,
+      sender = 'manager',
+      managerName,
+      text,
+      attachments = [],
+      crmMessageId,
+    } = req.body || {};
     if (!text) {
       return res.status(400).json({ error: 'text is required' });
     }
@@ -26,9 +36,11 @@ function createWebhooksRouter(storage) {
       const session = await storage.findSessionByTokenOrPhone({
         sessionToken: sessionId ? String(sessionId) : null,
         phone: phone ? String(phone).trim() : null,
+        crmConversationId: crmConversationId ? String(crmConversationId) : null,
       });
 
       if (!session) {
+        console.warn('[webhooks/crm/chat] Session not found for:', { sessionId, phone, crmConversationId });
         return res.status(404).json({ error: 'Chat session not found' });
       }
 
@@ -41,7 +53,15 @@ function createWebhooksRouter(storage) {
         crmMessageId: crmMessageId ? String(crmMessageId) : null,
       });
 
-      sseHub.pushMessage(session.session_token, formatClientMsg(saved));
+      const delivered = sseHub.pushMessage(session.session_token, formatClientMsg(saved));
+      console.log(
+        '[webhooks/crm/chat] Delivered message',
+        saved.id,
+        'to session',
+        session.session_token,
+        'SSE clients:',
+        delivered
+      );
       return res.json({ ok: true, id: saved.id });
     } catch (err) {
       console.error('[webhooks/crm/chat] error:', err);

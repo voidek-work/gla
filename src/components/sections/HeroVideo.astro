@@ -40,8 +40,8 @@ const workshopSpecs =
         class="slot-pill"
         id="hero-slot-pill"
         data-open-booking="hero-slot"
-        data-prefix={t.hero.badgeSlotAvailable}
-        data-fallback={t.hero.badgeSlotTomorrow}
+        data-lang={lang}
+        data-unavailable={t.hero.badgeSlotUnavailable}
       >
         <svg class="slot-clock" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <circle cx="8" cy="8" r="6.25" stroke="rgba(52, 211, 153, 0.32)" stroke-width="1.4"></circle>
@@ -142,26 +142,29 @@ const workshopSpecs =
 
 <script>
   import { resolveApiBase } from '../../lib/api-base';
+  import { formatHeroNearestSlot, isPastSlotInTbilisi } from '../../lib/date-format';
+  import type { Lang } from '../../lib/types';
 
   async function loadNearestSlot() {
     const pill = document.getElementById('hero-slot-pill');
     const textEl = document.getElementById('hero-slot-text');
     if (!pill || !textEl) return;
 
-    const prefix = pill.getAttribute('data-prefix') || '';
-    const fallback = pill.getAttribute('data-fallback') || '';
+    const lang = (pill.getAttribute('data-lang') || 'ru') as Lang;
+    const unavailable = pill.getAttribute('data-unavailable') || '';
 
     try {
-      const res = await fetch(resolveApiBase() + '/api/booking/slots?days=3');
+      const res = await fetch(resolveApiBase() + '/api/booking/slots?days=7');
       if (!res.ok) throw new Error('status ' + res.status);
       const data = await res.json();
-      if (data && data.nearestSlot && data.nearestSlot.time) {
-        textEl.textContent = prefix + ' ' + data.nearestSlot.time;
+      const nearest = data && !data.fallback ? data.nearestSlot : null;
+      if (nearest && nearest.date && nearest.time && !isPastSlotInTbilisi(nearest.date, nearest.time)) {
+        textEl.textContent = formatHeroNearestSlot(nearest.date, nearest.time, lang);
       } else {
-        textEl.textContent = fallback;
+        textEl.textContent = unavailable;
       }
     } catch (_) {
-      textEl.textContent = fallback;
+      textEl.textContent = unavailable;
     }
   }
 

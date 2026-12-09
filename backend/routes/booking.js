@@ -17,7 +17,6 @@ function createBookingRouter(storage) {
 
     try {
       const data = await crmAdapter.getSlots({
-        from: new Date().toISOString().slice(0, 10),
         days,
         serviceId: serviceId || undefined,
       });

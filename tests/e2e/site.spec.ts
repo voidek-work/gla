@@ -185,8 +185,14 @@ test.describe('CRO Interactive Flows & Widgets', () => {
     const dialog = page.locator('.modal-dialog');
     await expect(dialog).toBeVisible();
 
-    // Step 1: Service & Date/Time slots load directly
+    // Step 1: Service & Date/Time slots load directly with localized date pills
     await expect(dialog.locator('text=Загружаем свободное время')).toHaveCount(0);
+    const firstDatePill = dialog.locator('[data-booking-date]').first();
+    await expect(firstDatePill).toBeVisible();
+    const dateLabel = (await firstDatePill.textContent()) || '';
+    expect(dateLabel.trim()).not.toMatch(/^\d{2}-\d{2}$/);
+    expect(dateLabel).toMatch(/Сегодня|Завтра|Пн|Вт|Ср|Чт|Пт/);
+
     await dialog.locator('button', { hasText: 'Далее' }).click();
 
     // Step 2: Vehicle & Contact info on one screen
@@ -198,7 +204,29 @@ test.describe('CRO Interactive Flows & Widgets', () => {
     await dialog.locator('button', { hasText: 'Подтвердить запись' }).click();
     await expect(dialog).toContainText('Вы записаны!');
     await expect(dialog).toContainText('MOCK-');
+    const dialogText = await dialog.innerText();
+    expect(dialogText).not.toMatch(/202\d-\d{2}-\d{2}/);
     await expect(dialog.locator('button', { hasText: 'Добавить в календарь' })).toBeVisible();
+  });
+
+  test('Shows manager clarification prompt instead of fake slots when slots API is unavailable', async ({ page }) => {
+    await page.route('**/api/booking/slots*', (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'Unavailable' }),
+      })
+    );
+
+    await page.goto('/ru/', { waitUntil: 'load' });
+    await expect(page.locator('#hero-slot-text')).toContainText('уточните у менеджера');
+
+    await page.locator('header [data-open-booking="header"]').click();
+    const dialog = page.locator('.modal-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('уточните удобное время у менеджера');
+    await expect(dialog.locator('[data-slots-ask-manager]')).toBeVisible();
+    await expect(dialog).not.toContainText('Утро (10:00–13:00)');
   });
 
   test('WhatsAppChatWidget sends message and receives live SSE manager reply', async ({ page }) => {
@@ -215,6 +243,19 @@ test.describe('CRO Interactive Flows & Widgets', () => {
     // Save WhatsApp phone
     await chatWin.locator('input[type="tel"]').fill('+995591555666');
     await chatWin.locator('button', { hasText: 'Сохранить' }).click();
+    await expect(chatWin).toContainText('+995591555666');
+    await expect(chatWin.locator('[data-edit-chat-phone]')).toBeVisible();
+
+    // Edit phone: test validation on invalid number, then save corrected number
+    await chatWin.locator('[data-edit-chat-phone]').click();
+    await chatWin.locator('input[type="tel"]').fill('1234');
+    await chatWin.locator('button', { hasText: 'Сохранить' }).click();
+    await expect(chatWin).toContainText('Укажите корректный номер');
+
+    await chatWin.locator('input[type="tel"]').fill('+995591555777');
+    await chatWin.locator('button', { hasText: 'Сохранить' }).click();
+    await expect(chatWin).toContainText('+995591555777');
+    await expect(chatWin.locator('[data-edit-chat-phone]')).toBeVisible();
 
     // Send message
     const msgInput = chatWin.locator('textarea[placeholder*="Напишите"]');

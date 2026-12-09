@@ -1,5 +1,7 @@
 const crypto = require('crypto');
 
+const TBILISI_TZ = 'Asia/Tbilisi';
+
 function isMockMode() {
   return process.env.CRM_MOCK === 'true';
 }
@@ -12,22 +14,100 @@ function getCrmConfig() {
   };
 }
 
-function generateMockSlots(daysCount = 14) {
-  const days = [];
-  const d = new Date();
-  let checked = 0;
+function getTbilisiNow(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TBILISI_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(now);
 
-  while (days.length < daysCount && checked < 35) {
-    checked++;
-    const dayOfWeek = d.getDay();
-    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-      const dateStr = d.toISOString().slice(0, 10);
-      days.push({
-        date: dateStr,
-        slots: ['10:30', '12:00', '15:00', '17:00'],
-      });
+  const map = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') {
+      map[p.type] = p.value;
     }
-    d.setDate(d.getDate() + 1);
+  }
+
+  let hour = Number(map.hour || '0');
+  if (hour === 24) hour = 0;
+  const minute = Number(map.minute || '0');
+
+  return {
+    ymd: (map.year || '1970') + '-' + (map.month || '01') + '-' + (map.day || '01'),
+    minutes: hour * 60 + minute,
+  };
+}
+
+function addDaysYmd(ymd, deltaDays) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+  if (!m) return ymd;
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + deltaDays, 12, 0, 0));
+  const y = String(dt.getUTCFullYear()).padStart(4, '0');
+  const mo = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return y + '-' + mo + '-' + d;
+}
+
+function parseSlotMinutes(timeHm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(timeHm || '').trim());
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function filterFutureSlots(data, now = new Date(), minLeadMinutes = 15) {
+  const today = getTbilisiNow(now);
+  const rawDays = Array.isArray(data && data.days) ? data.days : [];
+  const filteredDays = [];
+
+  for (const day of rawDays) {
+    if (!day || !day.date || day.date < today.ymd) continue;
+    const rawSlots = Array.isArray(day.slots) ? day.slots : [];
+    const slots = rawSlots.filter((slot) => {
+      if (day.date > today.ymd) return true;
+      const mins = parseSlotMinutes(slot);
+      return mins !== null && mins > today.minutes + minLeadMinutes;
+    });
+    if (slots.length > 0) {
+      filteredDays.push({ ...day, slots });
+    }
+  }
+
+  const first = filteredDays[0];
+  return {
+    ...(data || {}),
+    days: filteredDays,
+    nearestSlot: first ? { date: first.date, time: first.slots[0] } : null,
+  };
+}
+
+function generateMockSlots(daysCount = 14, now = new Date()) {
+  const days = [];
+  const today = getTbilisiNow(now);
+  const baseSlots = ['10:30', '12:00', '15:00', '17:00'];
+  let offset = 0;
+
+  while (days.length < daysCount && offset < 35) {
+    const dateStr = addDaysYmd(today.ymd, offset);
+    offset++;
+
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+    const utcMid = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0));
+    const dayOfWeek = utcMid.getUTCDay();
+
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+      const slots = baseSlots.filter((slot) => {
+        if (dateStr > today.ymd) return true;
+        const mins = parseSlotMinutes(slot);
+        return mins !== null && mins > today.minutes + 15;
+      });
+      if (slots.length > 0) {
+        days.push({ date: dateStr, slots });
+      }
+    }
   }
 
   const first = days[0];
@@ -71,12 +151,13 @@ async function getSlots({ from, days = 14, serviceId }) {
   }
 
   const qs = new URLSearchParams({
-    from: from || new Date().toISOString().slice(0, 10),
+    from: from || getTbilisiNow().ymd,
     days: String(days || 14),
   });
   if (serviceId) qs.set('serviceId', String(serviceId));
 
-  return fetchCrmJson('/site/slots?' + qs.toString(), { method: 'GET' });
+  const crmResult = await fetchCrmJson('/site/slots?' + qs.toString(), { method: 'GET' });
+  return filterFutureSlots(crmResult);
 }
 
 async function createBooking(payload) {
@@ -125,6 +206,8 @@ function verifyWebhookSignature(rawBody, signatureHeader) {
 module.exports = {
   isMockMode,
   getSlots,
+  filterFutureSlots,
+  generateMockSlots,
   createBooking,
   sendChatMessage,
   verifyWebhookSignature,

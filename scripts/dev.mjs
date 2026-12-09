@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,10 +8,36 @@ const rootDir = path.resolve(__dirname, '..');
 const backendDir = path.join(rootDir, 'backend');
 const astroBin = path.join(rootDir, 'node_modules', 'astro', 'astro.js');
 
+function loadDotEnv(filePath) {
+  const result = {};
+  if (!fs.existsSync(filePath)) return result;
+  const content = fs.readFileSync(filePath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIdx = line.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = line.slice(0, eqIdx).trim();
+    let val = line.slice(eqIdx + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    result[key] = val;
+  }
+  return result;
+}
+
+const fileEnv = loadDotEnv(path.join(rootDir, '.env'));
 const sharedEnv = {
+  ...fileEnv,
   ...process.env,
-  CRM_MOCK: process.env.CRM_MOCK || 'true',
 };
+if (sharedEnv.CRM_MOCK === undefined) {
+  sharedEnv.CRM_MOCK = 'true';
+}
 
 function prefixStream(stream, prefix, target) {
   let buffer = '';

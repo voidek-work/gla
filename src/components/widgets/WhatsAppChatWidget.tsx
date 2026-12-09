@@ -31,6 +31,8 @@ interface Props {
     presets: ReadonlyArray<{ label: string; text: string }>;
     phonePrompt: string;
     phoneSave: string;
+    phoneEdit: string;
+    phoneInvalid: string;
     inputPlaceholder: string;
     attachLabel: string;
     sendLabel: string;
@@ -76,6 +78,7 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
   const [inputText, setInputText] = useState('');
   const [phone, setPhone] = useState('');
   const [phoneSaved, setPhoneSaved] = useState(false);
+  const [phoneError, setPhoneError] = useState(false);
   const [pendingImageUrl, setPendingImageUrl] = useState('');
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -83,6 +86,7 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
   const sessionTokenRef = useRef<string>('');
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const phoneInputRef = useRef<HTMLInputElement | null>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
   const isOnline = isWorkingTimeNow(workingHours);
 
@@ -90,11 +94,12 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
     sessionTokenRef.current = getOrCreateSessionToken();
     try {
       const savedPhone = localStorage.getItem('gla_chat_phone') || '';
-      if (savedPhone) {
+      const savedDigits = savedPhone.replace(/\D/g, '');
+      if (savedPhone && savedDigits.length >= 8 && savedDigits.length <= 15) {
         setPhone(savedPhone);
         setPhoneSaved(true);
       } else {
-        setPhone('+995 ');
+        setPhone(savedPhone || '+995 ');
       }
     } catch (_) {
       setPhone('+995 ');
@@ -204,7 +209,12 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
 
   const handleSavePhone = async () => {
     const clean = phone.trim();
-    if (clean.replace(/\D/g, '').length < 8) return;
+    const digits = clean.replace(/\D/g, '');
+    if (digits.length < 8 || digits.length > 15) {
+      setPhoneError(true);
+      return;
+    }
+    setPhoneError(false);
     setPhoneSaved(true);
     try {
       localStorage.setItem('gla_chat_phone', clean);
@@ -271,7 +281,10 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
         body: JSON.stringify({
           sessionToken: sessionTokenRef.current,
           messageId: localId,
-          phone: phone.replace(/\D/g, '').length >= 8 ? phone.trim() : undefined,
+          phone:
+            phone.replace(/\D/g, '').length >= 8 && phone.replace(/\D/g, '').length <= 15
+              ? phone.trim()
+              : undefined,
           lang,
           pageUrl: window.location.href,
           text: optimistic.text,
@@ -360,22 +373,54 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
         </div>
       </div>
 
-      {!phoneSaved && (
+      {!phoneSaved ? (
         <div style="padding: 10px 12px; background: #fff8e6; border-bottom: 1px solid #f2e1b3; font-size: 0.78rem;">
           <div style="font-weight: 600; margin-bottom: 6px;">{copy.phonePrompt}</div>
           <div style="display: flex; gap: 6px;">
             <input
+              ref={phoneInputRef}
               type="tel"
               class="field-input"
+              maxLength={18}
               style="padding: 6px 8px; font-size: 0.84rem;"
               value={phone}
-              onInput={(e) => setPhone((e.target as HTMLInputElement).value)}
+              onInput={(e) => {
+                setPhone((e.target as HTMLInputElement).value);
+                if (phoneError) setPhoneError(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSavePhone();
+                }
+              }}
               placeholder="+995 591 000 000"
             />
             <button type="button" class="btn btn-primary btn-sm" style="padding: 6px 12px;" onClick={handleSavePhone}>
               {copy.phoneSave}
             </button>
           </div>
+          {phoneError && (
+            <div style="color: #b91c1c; font-size: 0.74rem; margin-top: 5px;">{copy.phoneInvalid}</div>
+          )}
+        </div>
+      ) : (
+        <div style="padding: 7px 12px; background: #f8fafc; border-bottom: 1px solid #e4e7ec; font-size: 0.78rem; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <span style="color: #374151;">
+            WhatsApp: <strong style="color: #111827;">{phone}</strong>
+          </span>
+          <button
+            type="button"
+            data-edit-chat-phone
+            onClick={() => {
+              setPhoneSaved(false);
+              setPhoneError(false);
+              requestAnimationFrame(() => phoneInputRef.current?.focus());
+            }}
+            style="border: none; background: transparent; color: var(--accent); font-size: 0.76rem; font-weight: 700; cursor: pointer; padding: 2px 4px; text-decoration: underline;"
+          >
+            {copy.phoneEdit}
+          </button>
         </div>
       )}
 

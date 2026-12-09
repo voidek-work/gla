@@ -1031,12 +1031,25 @@ function validatePrices(data: unknown): asserts data is PriceCatalog {
   }
 }
 
+function readEnv(key: string): string | undefined {
+  if (process.env[key] !== undefined) {
+    return process.env[key];
+  }
+  if (!process.env.VITEST) {
+    const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+    if (metaEnv && metaEnv[key] !== undefined) {
+      return metaEnv[key];
+    }
+  }
+  return undefined;
+}
+
 export async function getBuildData(): Promise<{ settings: SiteSettings; prices: PriceCatalog }> {
   if (cachedBuildData) {
     return cachedBuildData;
   }
 
-  const useMock = process.env.CRM_MOCK === 'true';
+  const useMock = readEnv('CRM_MOCK') === 'true';
 
   if (useMock) {
     cachedBuildData = {
@@ -1050,8 +1063,9 @@ export async function getBuildData(): Promise<{ settings: SiteSettings; prices: 
     return cachedBuildData;
   }
 
-  const crmApiUrl = process.env.CRM_API_URL ? process.env.CRM_API_URL.replace(/\/+$/, '') : '';
-  const crmApiKey = process.env.CRM_API_KEY || '';
+  const rawApiUrl = readEnv('CRM_API_URL');
+  const crmApiUrl = rawApiUrl ? rawApiUrl.replace(/\/+$/, '') : '';
+  const crmApiKey = readEnv('CRM_API_KEY') || '';
 
   if (!crmApiUrl) {
     throw new Error(

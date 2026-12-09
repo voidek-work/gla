@@ -133,14 +133,15 @@ const MOCK_PROMOTIONS = [
 
 // Get all active promotions
 app.get('/api/promotions', async (req, res) => {
-  if (process.env.CRM_MOCK === 'true' && process.env.USE_PG_IN_MOCK !== 'true') {
+  const allowMemory = process.env.CRM_MOCK === 'true' || process.env.ALLOW_MEMORY_STORAGE === 'true';
+  if (allowMemory && process.env.USE_PG_IN_MOCK !== 'true') {
     return res.json(MOCK_PROMOTIONS);
   }
   try {
     const { rows } = await pool.query('SELECT * FROM promotions WHERE is_active = true ORDER BY created_at DESC');
     res.json(rows);
   } catch (err) {
-    if (process.env.CRM_MOCK === 'true') {
+    if (allowMemory) {
       return res.json(MOCK_PROMOTIONS);
     }
     console.error('Error fetching promotions:', err);
