@@ -85,7 +85,8 @@ jobs:
 
             echo "Restarting backend service..."
             if command -v pm2 >/dev/null 2>&1; then
-              pm2 reload sto-batumi-backend --update-env || pm2 start backend/index.js --name sto-batumi-backend
+              pm2 delete promo-backend 2>/dev/null || true
+              pm2 reload sto-batumi-backend --update-env || pm2 start /home/botuser/sto-batumi/backend/index.js --name sto-batumi-backend --cwd /home/botuser/sto-batumi/backend
               pm2 save || true
             fi
 
