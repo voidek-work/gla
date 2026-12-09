@@ -5,6 +5,8 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+// @ts-expect-error JS script module
+import { writeDeployEnv } from '../../scripts/write-deploy-env.mjs';
 
 const require = createRequire(import.meta.url);
 const crmAdapter = require('../../backend/services/crmAdapter');
@@ -112,6 +114,87 @@ describe('settings service priority and persistence', () => {
       if (prevMock === undefined) delete process.env.CRM_MOCK;
       else process.env.CRM_MOCK = prevMock;
       fs.rmSync(tmpFile, { force: true });
+    }
+  });
+
+  it('uses existing app_settings table via SELECT without CREATE, and falls back to file on 42501', async () => {
+    const tmpFile = path.join(os.tmpdir(), 'gla-pg-fallback-' + Date.now() + '.json');
+    const prevMock = process.env.CRM_MOCK;
+    const prevMem = process.env.ALLOW_MEMORY_STORAGE;
+
+    try {
+      process.env.CRM_MOCK = 'false';
+      delete process.env.ALLOW_MEMORY_STORAGE;
+
+      const queries: string[] = [];
+      const existingTablePool = {
+        async query(sql: string) {
+          queries.push(sql);
+          return { rows: [{ key: 'CRM_API_URL', value: 'https://pg-crm.example.com/api/v1' }] };
+        },
+      };
+
+      const mgrPg = createSettingsManager();
+      await mgrPg.init(existingTablePool, { filePath: tmpFile });
+      expect(mgrPg.getSnapshot().storageMode).toBe('pg');
+      expect(mgrPg.getString('CRM_API_URL')).toBe('https://pg-crm.example.com/api/v1');
+      expect(queries.length).toBe(1);
+      expect(queries[0]).toContain('SELECT key, value FROM app_settings');
+
+      // Now simulate PostgreSQL 15+ schema permission denied (42501) on missing table
+      fs.writeFileSync(tmpFile, JSON.stringify({ CRM_MOCK: 'true' }), 'utf8');
+      const deniedPool = {
+        async query(sql: string) {
+          if (sql.includes('SELECT')) {
+            const err: any = new Error('relation "app_settings" does not exist');
+            err.code = '42P01';
+            throw err;
+          }
+          const err: any = new Error('permission denied for schema public');
+          err.code = '42501';
+          throw err;
+        },
+      };
+
+      const mgrFallback = createSettingsManager();
+      await mgrFallback.init(deniedPool, { filePath: tmpFile });
+      expect(mgrFallback.getSnapshot().storageMode).toBe('file');
+      expect(mgrFallback.getBoolean('CRM_MOCK')).toBe(true);
+    } finally {
+      if (prevMock === undefined) delete process.env.CRM_MOCK;
+      else process.env.CRM_MOCK = prevMock;
+      if (prevMem === undefined) delete process.env.ALLOW_MEMORY_STORAGE;
+      else process.env.ALLOW_MEMORY_STORAGE = prevMem;
+      fs.rmSync(tmpFile, { force: true });
+    }
+  });
+
+  it('writes GitHub CRM secrets cleanly into backend/.env.deploy and clears removed keys', () => {
+    const tmpDeployEnv = path.join(os.tmpdir(), 'gla-deploy-env-' + Date.now() + '.env');
+    try {
+      const res1 = writeDeployEnv(
+        {
+          GH_CRM_API_URL: ' https://crm.sto-batumi.ge/api/v1 ',
+          GH_CRM_API_KEY: 'key_abc$123',
+          GH_CRM_WEBHOOK_SECRET: 'whsec_xyz',
+          GH_CRM_MOCK: 'false',
+        },
+        tmpDeployEnv
+      );
+      expect(res1.writtenKeys).toEqual(['CRM_API_URL', 'CRM_API_KEY', 'CRM_WEBHOOK_SECRET', 'CRM_MOCK']);
+      const content1 = fs.readFileSync(tmpDeployEnv, 'utf8');
+      expect(content1).toContain('CRM_API_URL="https://crm.sto-batumi.ge/api/v1"');
+      expect(content1).toContain('CRM_API_KEY="key_abc$123"');
+      expect(content1).toContain('CRM_WEBHOOK_SECRET="whsec_xyz"');
+
+      // Re-run after removing CRM_WEBHOOK_SECRET in GitHub Secrets
+      const res2 = writeDeployEnv({ GH_CRM_MOCK: 'true' }, tmpDeployEnv);
+      expect(res2.writtenKeys).toEqual(['CRM_MOCK']);
+      const content2 = fs.readFileSync(tmpDeployEnv, 'utf8');
+      expect(content2).toContain('CRM_MOCK="true"');
+      expect(content2).not.toContain('CRM_WEBHOOK_SECRET');
+    } finally {
+      fs.rmSync(tmpDeployEnv, { force: true });
     }
   });
 });

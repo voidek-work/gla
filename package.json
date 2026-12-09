@@ -8,6 +8,7 @@
     "dev:backend": "cross-env CRM_MOCK=true node backend/index.js",
     "build": "astro build",
     "build:mock": "cross-env CRM_MOCK=true astro build",
+    "build:server": "node scripts/build-with-settings.mjs",
     "preview": "astro preview",
     "deploy": "bash deploy.sh",
     "media:optimize": "node scripts/optimize-media.mjs",

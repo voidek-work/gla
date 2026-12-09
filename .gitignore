@@ -11,3 +11,4 @@
 /blob-report/
 /raw-video/
 /backend/data/
+.env.deploy

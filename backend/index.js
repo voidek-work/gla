@@ -1,6 +1,14 @@
 
-// Load environment variables from .env file
-require('dotenv').config();
+const path = require('path');
+const fs = require('fs');
+const dotenv = require('dotenv');
+
+// Load environment variables (priority: explicit process.env > backend/.env.deploy > backend/.env)
+const envDeployPath = path.join(__dirname, '.env.deploy');
+if (fs.existsSync(envDeployPath)) {
+  dotenv.config({ path: envDeployPath });
+}
+dotenv.config({ path: path.join(__dirname, '.env') });
 
 // Import dependencies
 const express = require('express');
@@ -9,8 +17,6 @@ const bodyParser = require('body-parser');
 const cookieParser = require('cookie-parser');
 const session = require('express-session');
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 
 const { createStorage } = require('./services/storage');
 const appSettings = require('./services/settings');

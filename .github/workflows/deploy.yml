@@ -41,10 +41,16 @@ jobs:
     steps:
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          GH_CRM_API_URL: ${{ secrets.CRM_API_URL }}
+          GH_CRM_API_KEY: ${{ secrets.CRM_API_KEY }}
+          GH_CRM_WEBHOOK_SECRET: ${{ secrets.CRM_WEBHOOK_SECRET }}
+          GH_CRM_MOCK: ${{ secrets.CRM_MOCK }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: GH_CRM_API_URL,GH_CRM_API_KEY,GH_CRM_WEBHOOK_SECRET,GH_CRM_MOCK
           script: |
             set -e
             export NVM_DIR="$HOME/.nvm"
@@ -61,30 +67,29 @@ jobs:
             npm ci
             (cd backend && npm ci --omit=dev)
 
-            echo "Loading server environment..."
-            if [ -f backend/.env ]; then
-              set -a
-              . ./backend/.env
-              set +a
-            fi
+            echo "Syncing GitHub CRM Secrets to backend/.env.deploy..."
+            node scripts/write-deploy-env.mjs
 
             echo "Running idempotent SQL migrations (if DB configured)..."
-            if command -v psql >/dev/null 2>&1 && [ -n "${DB_HOST:-}" ] && [ -n "${DB_USER:-}" ] && [ -n "${DB_DATABASE:-}" ]; then
-              PGPASSWORD="${DB_PASSWORD:-}" psql -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "$DB_USER" -d "$DB_DATABASE" -f backend/migrations/20261208_booking_and_chat.sql || true
-            fi
-
-            echo "Building Astro static site..."
-            rm -rf dist/*
-            if [ -n "${CRM_API_URL:-}" ] || [ "${CRM_MOCK:-}" = "true" ]; then
-              npm run build
-            else
-              echo "Error: Neither CRM_API_URL nor CRM_MOCK=true is set on server."
-              exit 1
-            fi
+            (
+              if [ -f backend/.env ]; then
+                set -a
+                . ./backend/.env
+                set +a
+              fi
+              if command -v psql >/dev/null 2>&1 && [ -n "${DB_HOST:-}" ] && [ -n "${DB_USER:-}" ] && [ -n "${DB_DATABASE:-}" ]; then
+                PGPASSWORD="${DB_PASSWORD:-}" psql -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "$DB_USER" -d "$DB_DATABASE" -f backend/migrations/20261208_booking_and_chat.sql || echo "Warning: 20261208_booking_and_chat.sql failed (check PostgreSQL schema permissions)"
+                PGPASSWORD="${DB_PASSWORD:-}" psql -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "$DB_USER" -d "$DB_DATABASE" -f backend/migrations/20261209_app_settings.sql || echo "Warning: 20261209_app_settings.sql failed (check PostgreSQL schema permissions)"
+              fi
+            )
 
             echo "Restarting backend service..."
             if command -v pm2 >/dev/null 2>&1; then
               pm2 reload sto-batumi-backend --update-env || pm2 start backend/index.js --name sto-batumi-backend
+              pm2 save || true
             fi
+
+            echo "Building Astro static site..."
+            npm run build:server
 
             echo "Deploy completed cleanly!"

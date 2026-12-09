@@ -168,7 +168,7 @@ function createSettingsManager() {
     overrides.clear();
     try {
       if (!fs.existsSync(filePath)) return;
-      const raw = fs.readFileSync(filePath, 'utf8');
+      const raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
       if (!raw.trim()) return;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
@@ -222,14 +222,25 @@ function createSettingsManager() {
     }
 
     try {
-      await poolRef.query(
-        'CREATE TABLE IF NOT EXISTS app_settings (' +
-          'key VARCHAR(64) PRIMARY KEY, ' +
-          "value TEXT NOT NULL DEFAULT '', " +
-          'updated_at TIMESTAMPTZ DEFAULT NOW()' +
-          ')'
-      );
-      const { rows } = await poolRef.query('SELECT key, value FROM app_settings');
+      let result;
+      try {
+        result = await poolRef.query('SELECT key, value FROM app_settings');
+      } catch (selectErr) {
+        if (selectErr && selectErr.code === '42P01') {
+          await poolRef.query(
+            'CREATE TABLE IF NOT EXISTS app_settings (' +
+              'key VARCHAR(64) PRIMARY KEY, ' +
+              "value TEXT NOT NULL DEFAULT '', " +
+              'updated_at TIMESTAMPTZ DEFAULT NOW()' +
+              ')'
+          );
+          result = await poolRef.query('SELECT key, value FROM app_settings');
+        } else {
+          throw selectErr;
+        }
+      }
+
+      const rows = (result && result.rows) || [];
       overrides.clear();
       for (const row of rows) {
         if (SCHEMA_BY_KEY.has(row.key) && row.value !== '') {
@@ -239,10 +250,18 @@ function createSettingsManager() {
       storageMode = 'pg';
       console.log('[settings] Loaded from PostgreSQL (' + overrides.size + ' overrides)');
     } catch (err) {
-      if (!allowMemory) {
-        throw err;
+      if (err && err.code === '42501') {
+        const dbUser = process.env.DB_USER || '<DB_USER>';
+        console.warn(
+          '[settings] PostgreSQL permission denied for schema public (42501). ' +
+            'Run as postgres superuser: GRANT USAGE, CREATE ON SCHEMA public TO ' +
+            dbUser +
+            '; Falling back to JSON file:',
+          filePath
+        );
+      } else {
+        console.warn('[settings] PG unavailable, falling back to JSON file (' + filePath + '):', err.message);
       }
-      console.warn('[settings] PG unavailable, falling back to JSON file:', err.message);
       storageMode = 'file';
       readJsonFile();
     }

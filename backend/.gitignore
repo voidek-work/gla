@@ -11,6 +11,7 @@ yarn-error.log*
 
 # Environment variables
 .env
+.env.deploy
 
 # Runtime settings store
 /data/
