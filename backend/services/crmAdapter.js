@@ -1,16 +1,18 @@
 const crypto = require('crypto');
+const settings = require('./settings');
 
 const TBILISI_TZ = 'Asia/Tbilisi';
 
 function isMockMode() {
-  return process.env.CRM_MOCK === 'true';
+  return settings.getBoolean('CRM_MOCK');
 }
 
 function getCrmConfig() {
   return {
-    apiUrl: (process.env.CRM_API_URL || '').replace(/\/+$/, ''),
-    apiKey: process.env.CRM_API_KEY || '',
-    webhookSecret: process.env.CRM_WEBHOOK_SECRET || '',
+    apiUrl: settings.getString('CRM_API_URL').replace(/\/+$/, ''),
+    apiKey: settings.getString('CRM_API_KEY'),
+    webhookSecret: settings.getString('CRM_WEBHOOK_SECRET'),
+    timeoutMs: settings.getNumber('CRM_TIMEOUT_MS'),
   };
 }
 
@@ -58,7 +60,7 @@ function parseSlotMinutes(timeHm) {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
-function filterFutureSlots(data, now = new Date(), minLeadMinutes = 15) {
+function filterFutureSlots(data, now = new Date(), minLeadMinutes = settings.getNumber('SLOTS_MIN_LEAD_MINUTES')) {
   const today = getTbilisiNow(now);
   const rawDays = Array.isArray(data && data.days) ? data.days : [];
   const filteredDays = [];
@@ -84,7 +86,7 @@ function filterFutureSlots(data, now = new Date(), minLeadMinutes = 15) {
   };
 }
 
-function generateMockSlots(daysCount = 14, now = new Date()) {
+function generateMockSlots(daysCount = 14, now = new Date(), minLeadMinutes = settings.getNumber('SLOTS_MIN_LEAD_MINUTES')) {
   const days = [];
   const today = getTbilisiNow(now);
   const baseSlots = ['10:30', '12:00', '15:00', '17:00'];
@@ -102,7 +104,7 @@ function generateMockSlots(daysCount = 14, now = new Date()) {
       const slots = baseSlots.filter((slot) => {
         if (dateStr > today.ymd) return true;
         const mins = parseSlotMinutes(slot);
-        return mins !== null && mins > today.minutes + 15;
+        return mins !== null && mins > today.minutes + minLeadMinutes;
       });
       if (slots.length > 0) {
         days.push({ date: dateStr, slots });
@@ -119,13 +121,13 @@ function generateMockSlots(daysCount = 14, now = new Date()) {
 }
 
 async function fetchCrmJson(path, options = {}) {
-  const { apiUrl, apiKey } = getCrmConfig();
+  const { apiUrl, apiKey, timeoutMs } = getCrmConfig();
   if (!apiUrl) {
     throw new Error('CRM_API_URL is not configured');
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 8000);
   try {
     const res = await fetch(apiUrl + path, {
       ...options,
@@ -203,11 +205,47 @@ function verifyWebhookSignature(rawBody, signatureHeader) {
   }
 }
 
+async function testConnection() {
+  const { apiUrl } = getCrmConfig();
+  if (isMockMode()) {
+    return {
+      ok: true,
+      mock: true,
+      apiUrl,
+      message: 'Включён Mock-режим (запросы в реальную CRM отключены)',
+    };
+  }
+
+  const startedAt = Date.now();
+  try {
+    await fetchCrmJson('/site/settings', { method: 'GET' });
+    const slots = await fetchCrmJson('/site/slots?days=3', { method: 'GET' });
+    return {
+      ok: true,
+      mock: false,
+      apiUrl,
+      latencyMs: Date.now() - startedAt,
+      nearestSlot: (slots && slots.nearestSlot) || null,
+      message: 'Подключение к CRM успешно',
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mock: false,
+      apiUrl,
+      latencyMs: Date.now() - startedAt,
+      error: err.message,
+    };
+  }
+}
+
 module.exports = {
   isMockMode,
+  getCrmConfig,
   getSlots,
   filterFutureSlots,
   generateMockSlots,
+  testConnection,
   createBooking,
   sendChatMessage,
   verifyWebhookSignature,

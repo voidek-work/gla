@@ -2,6 +2,7 @@ const express = require('express');
 const { exec } = require('child_process');
 const crmAdapter = require('../services/crmAdapter');
 const sseHub = require('../services/sseHub');
+const settings = require('../services/settings');
 const { formatClientMsg } = require('./chat');
 
 function createWebhooksRouter(storage) {
@@ -71,7 +72,8 @@ function createWebhooksRouter(storage) {
 
   router.post('/rebuild', verifyMiddleware, (req, res) => {
     const reason = (req.body && req.body.reason) || 'crm_update';
-    const cmd = process.env.REBUILD_CMD || '';
+    const cmd = settings.getString('REBUILD_CMD');
+    const debounceMs = Math.max(1, settings.getNumber('REBUILD_DEBOUNCE_SEC')) * 1000;
 
     if (rebuildTimer) {
       clearTimeout(rebuildTimer);
@@ -91,7 +93,7 @@ function createWebhooksRouter(storage) {
         }
         console.log('[webhooks/crm/rebuild] Completed:', stdout);
       });
-    }, 60000);
+    }, debounceMs);
 
     return res.json({ ok: true, scheduled: true, reason });
   });

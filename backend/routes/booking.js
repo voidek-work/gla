@@ -1,17 +1,23 @@
 const express = require('express');
 const crmAdapter = require('../services/crmAdapter');
+const settings = require('../services/settings');
 
 function createBookingRouter(storage) {
   const router = express.Router();
   let slotsCache = { key: '', data: null, expiresAt: 0 };
+
+  settings.onChange(() => {
+    slotsCache = { key: '', data: null, expiresAt: 0 };
+  });
 
   router.get('/slots', async (req, res) => {
     const days = Number(req.query.days || 14);
     const serviceId = req.query.serviceId ? String(req.query.serviceId) : '';
     const cacheKey = days + ':' + serviceId;
     const now = Date.now();
+    const cacheTtlMs = Math.max(0, settings.getNumber('SLOTS_CACHE_TTL_SEC')) * 1000;
 
-    if (slotsCache.key === cacheKey && slotsCache.data && slotsCache.expiresAt > now) {
+    if (cacheTtlMs > 0 && slotsCache.key === cacheKey && slotsCache.data && slotsCache.expiresAt > now) {
       return res.json(slotsCache.data);
     }
 
@@ -20,7 +26,11 @@ function createBookingRouter(storage) {
         days,
         serviceId: serviceId || undefined,
       });
-      slotsCache = { key: cacheKey, data, expiresAt: now + 60000 };
+      if (cacheTtlMs > 0) {
+        slotsCache = { key: cacheKey, data, expiresAt: now + cacheTtlMs };
+      } else {
+        slotsCache = { key: '', data: null, expiresAt: 0 };
+      }
       return res.json(data);
     } catch (err) {
       console.warn('[booking/slots] CRM error, returning fallback:', err.message);

@@ -335,3 +335,167 @@ table th {
         max-height: 180px;
     }
 }
+
+.settings-hint {
+    margin: 4px 0 0;
+    color: #6b7280;
+    font-size: 13px;
+}
+
+.settings-storage-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #eef2ff;
+    color: #3730a3;
+    white-space: nowrap;
+}
+
+.settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.settings-actions .button {
+    margin-right: 0;
+}
+
+.settings-secondary-btn {
+    background-color: #0f766e;
+}
+
+.settings-secondary-btn:hover {
+    background-color: #115e59;
+}
+
+.settings-status {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.settings-status.is-success {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.settings-status.is-error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.settings-group {
+    margin-bottom: 18px;
+    padding: 16px;
+    border: 1px solid #e4e7ec;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.settings-group-title {
+    margin: 0 0 14px;
+    font-size: 16px;
+    color: #111827;
+}
+
+.settings-row {
+    padding: 12px 0;
+    border-top: 1px solid #eceef2;
+}
+
+.settings-row:first-of-type {
+    border-top: none;
+    padding-top: 0;
+}
+
+.settings-row-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.settings-label {
+    font-weight: 700;
+    font-size: 14px;
+    color: #1f2937;
+}
+
+.settings-label code {
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 500;
+    background: #eef1f5;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.settings-row-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.settings-source-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.settings-source-badge.is-override {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.settings-source-badge.is-env {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.settings-source-badge.is-default {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.settings-reset-btn {
+    background: #fff;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.settings-reset-btn:hover {
+    background: #fef2f2;
+}
+
+.settings-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 10px;
+    border: 1px solid #d0d5dd;
+    border-radius: 5px;
+    font-size: 14px;
+    background: #fff;
+}
+
+.settings-desc {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #6b7280;
+}

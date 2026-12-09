@@ -12,6 +12,9 @@ yarn-error.log*
 # Environment variables
 .env
 
+# Runtime settings store
+/data/
+
 # IDEs and editors
 .idea
 .vscode/

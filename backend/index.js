@@ -13,6 +13,7 @@ const path = require('path');
 const fs = require('fs');
 
 const { createStorage } = require('./services/storage');
+const appSettings = require('./services/settings');
 const { createBookingRouter } = require('./routes/booking');
 const { createChatRouter } = require('./routes/chat');
 const { createWebhooksRouter } = require('./routes/webhooks');
@@ -30,7 +31,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // CORS for local Astro dev server and configured origins
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  const allowed = (process.env.ALLOWED_ORIGINS || 'http://localhost:4321,https://sto-batumi.ge')
+  const allowed = (appSettings.getString('ALLOWED_ORIGINS') || 'http://localhost:4321,https://sto-batumi.ge')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
@@ -133,7 +134,7 @@ const MOCK_PROMOTIONS = [
 
 // Get all active promotions
 app.get('/api/promotions', async (req, res) => {
-  const allowMemory = process.env.CRM_MOCK === 'true' || process.env.ALLOW_MEMORY_STORAGE === 'true';
+  const allowMemory = appSettings.getBoolean('CRM_MOCK') || process.env.ALLOW_MEMORY_STORAGE === 'true';
   if (allowMemory && process.env.USE_PG_IN_MOCK !== 'true') {
     return res.json(MOCK_PROMOTIONS);
   }
@@ -184,16 +185,17 @@ app.get('/logout', (req, res) => {
   });
 });
 
-// Admin dashboard - promotions, bookings, and live chat
+// Admin dashboard - promotions, bookings, chats, and settings
 app.get('/admin', checkAuth, async (req, res) => {
-  if (process.env.CRM_MOCK === 'true' && process.env.USE_PG_IN_MOCK !== 'true') {
+  const allowMemory = appSettings.getBoolean('CRM_MOCK') || process.env.ALLOW_MEMORY_STORAGE === 'true';
+  if (allowMemory && process.env.USE_PG_IN_MOCK !== 'true') {
     return res.render('admin', { promotions: MOCK_PROMOTIONS });
   }
   try {
     const { rows } = await pool.query('SELECT * FROM promotions ORDER BY id DESC');
     res.render('admin', { promotions: rows });
   } catch (err) {
-    if (process.env.CRM_MOCK === 'true') {
+    if (allowMemory) {
       return res.render('admin', { promotions: MOCK_PROMOTIONS });
     }
     console.error(err);
@@ -275,8 +277,28 @@ app.post('/admin/delete/:id', checkAuth, async (req, res) => {
 });
 
 // --- Server Start ---
-app.listen(port, () => {
-  console.log('Server running on http://localhost:' + port + ' (CRM_MOCK=' + (process.env.CRM_MOCK === 'true') + ')');
-  console.log('Admin panel: http://localhost:' + port + '/admin');
-  console.log('Public API: http://localhost:' + port + '/api/promotions');
-});
+async function start() {
+  try {
+    await appSettings.init(pool);
+  } catch (err) {
+    console.error('[settings] Initialization failed:', err);
+    process.exit(1);
+  }
+
+  app.listen(port, () => {
+    const snap = appSettings.getSnapshot();
+    console.log(
+      'Server running on http://localhost:' +
+        port +
+        ' (CRM_MOCK=' +
+        appSettings.getBoolean('CRM_MOCK') +
+        ', settings=' +
+        snap.storageMode +
+        ')'
+    );
+    console.log('Admin panel: http://localhost:' + port + '/admin');
+    console.log('Public API: http://localhost:' + port + '/api/promotions');
+  });
+}
+
+start();

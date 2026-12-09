@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -6,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const crmAdapter = require('../../backend/services/crmAdapter');
+const { createSettingsManager } = require('../../backend/services/settings');
 
 const TEST_PORT = 3101;
 const BASE_URL = 'http://localhost:' + TEST_PORT;
@@ -45,11 +48,81 @@ describe('crmAdapter HMAC verification', () => {
   });
 });
 
+describe('settings service priority and persistence', () => {
+  it('enforces override > env > default priority, preserves secrets, validates, and resets', async () => {
+    const tmpFile = path.join(os.tmpdir(), 'gla-unit-settings-' + Date.now() + '.json');
+    const prevUrl = process.env.CRM_API_URL;
+    const prevMock = process.env.CRM_MOCK;
+
+    try {
+      process.env.CRM_MOCK = 'true';
+      process.env.CRM_API_URL = 'http://127.0.0.1:3999/api/v1';
+
+      const mgr = createSettingsManager();
+      await mgr.init(null, { filePath: tmpFile });
+
+      expect(mgr.resolve('CRM_API_URL')).toEqual({
+        value: 'http://127.0.0.1:3999/api/v1',
+        source: 'env',
+      });
+      expect(mgr.resolve('SLOTS_CACHE_TTL_SEC')).toEqual({
+        value: '60',
+        source: 'default',
+      });
+
+      await mgr.updateSettings({
+        CRM_API_URL: 'https://override-crm.example.com/api/v1/',
+        CRM_API_KEY: 'secret_key_123456',
+      });
+
+      expect(mgr.resolve('CRM_API_URL')).toEqual({
+        value: 'https://override-crm.example.com/api/v1',
+        source: 'override',
+      });
+      expect(mgr.getString('CRM_API_KEY')).toBe('secret_key_123456');
+
+      // Empty secret input without resetKeys keeps existing secret intact
+      await mgr.updateSettings({
+        CRM_API_KEY: '',
+        SLOTS_CACHE_TTL_SEC: '30',
+      });
+      expect(mgr.getString('CRM_API_KEY')).toBe('secret_key_123456');
+      expect(mgr.getNumber('SLOTS_CACHE_TTL_SEC')).toBe(30);
+
+      // Reload from disk preserves overrides
+      const mgrReloaded = createSettingsManager();
+      await mgrReloaded.init(null, { filePath: tmpFile });
+      expect(mgrReloaded.getString('CRM_API_URL')).toBe('https://override-crm.example.com/api/v1');
+      expect(mgrReloaded.getString('CRM_API_KEY')).toBe('secret_key_123456');
+
+      await expect(mgr.updateSettings({ CRM_API_URL: 'not-a-url' })).rejects.toThrow();
+
+      await mgr.resetKey('CRM_API_URL');
+      expect(mgr.resolve('CRM_API_URL')).toEqual({
+        value: 'http://127.0.0.1:3999/api/v1',
+        source: 'env',
+      });
+
+      await mgr.resetAll();
+      expect(mgr.getString('CRM_API_KEY')).toBe('');
+      expect(mgr.resolve('SLOTS_CACHE_TTL_SEC').source).toBe('default');
+    } finally {
+      if (prevUrl === undefined) delete process.env.CRM_API_URL;
+      else process.env.CRM_API_URL = prevUrl;
+      if (prevMock === undefined) delete process.env.CRM_MOCK;
+      else process.env.CRM_MOCK = prevMock;
+      fs.rmSync(tmpFile, { force: true });
+    }
+  });
+});
+
 describe('Express backend API (CRM_MOCK=true)', () => {
   let proc: ChildProcess | null = null;
+  let testSettingsFile = '';
 
   beforeAll(async () => {
     const backendDir = path.resolve(process.cwd(), 'backend');
+    testSettingsFile = path.join(os.tmpdir(), 'gla-e2e-settings-' + Date.now() + '.json');
     proc = spawn(process.execPath, ['index.js'], {
       cwd: backendDir,
       env: {
@@ -57,6 +130,7 @@ describe('Express backend API (CRM_MOCK=true)', () => {
         PORT: String(TEST_PORT),
         CRM_MOCK: 'true',
         CRM_WEBHOOK_SECRET: '',
+        SETTINGS_FILE: testSettingsFile,
         ADMIN_USERNAME: 'admin',
         ADMIN_PASSWORD: 'test_admin_pass',
       },
@@ -76,6 +150,9 @@ describe('Express backend API (CRM_MOCK=true)', () => {
   afterAll(() => {
     if (proc && !proc.killed) {
       proc.kill('SIGKILL');
+    }
+    if (testSettingsFile) {
+      fs.rmSync(testSettingsFile, { force: true });
     }
   });
 
@@ -230,5 +307,86 @@ describe('Express backend API (CRM_MOCK=true)', () => {
     );
     const histJson = await histRes.json();
     expect(histJson.messages.some((m: any) => m.text.includes('16:00'))).toBe(true);
+  });
+
+  it('manages runtime settings over /admin/api/settings and prioritizes them over env', async () => {
+    const unauthSettings = await fetch(BASE_URL + '/admin/api/settings');
+    expect(unauthSettings.status).toBe(401);
+
+    const loginRes = await fetch(BASE_URL + '/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ username: 'admin', password: 'test_admin_pass' }).toString(),
+      redirect: 'manual',
+    });
+    const cookie = (loginRes.headers.get('set-cookie') || '').split(';')[0];
+
+    const getRes = await fetch(BASE_URL + '/admin/api/settings', {
+      headers: { Cookie: cookie },
+    });
+    expect(getRes.status).toBe(200);
+    const getJson = await getRes.json();
+    expect(getJson.storageMode).toBe('file');
+    expect(getJson.items.some((i: any) => i.key === 'CRM_API_URL')).toBe(true);
+
+    // Override CRM_WEBHOOK_SECRET and DEFAULT_MANAGER_NAME above .env
+    const newSecret = 'override_whsec_987654321';
+    const saveRes = await fetch(BASE_URL + '/admin/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({
+        values: {
+          CRM_WEBHOOK_SECRET: newSecret,
+          DEFAULT_MANAGER_NAME: 'Георгий',
+        },
+      }),
+    });
+    expect(saveRes.status).toBe(200);
+    const saveJson = await saveRes.json();
+    expect(saveJson.ok).toBe(true);
+    const whItem = saveJson.items.find((i: any) => i.key === 'CRM_WEBHOOK_SECRET');
+    expect(whItem.source).toBe('override');
+
+    // Webhook must now enforce overridden secret despite CRM_WEBHOOK_SECRET='' in process.env
+    const webhookPayload = JSON.stringify({
+      phone: '995 591-000-333',
+      sender: 'manager',
+      text: 'Сообщение с новым HMAC-секретом',
+    });
+    const unsignedWh = await fetch(BASE_URL + '/api/webhooks/crm/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: webhookPayload,
+    });
+    expect(unsignedWh.status).toBe(401);
+
+    const validSig = 'sha256=' + crypto.createHmac('sha256', newSecret).update(webhookPayload).digest('hex');
+    const signedWh = await fetch(BASE_URL + '/api/webhooks/crm/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CRM-Signature': validSig },
+      body: webhookPayload,
+    });
+    expect(signedWh.status).toBe(200);
+
+    // Test CRM connection endpoint
+    const testCrmRes = await fetch(BASE_URL + '/admin/api/settings/test-crm', {
+      method: 'POST',
+      headers: { Cookie: cookie },
+    });
+    expect(testCrmRes.status).toBe(200);
+    const testCrmJson = await testCrmRes.json();
+    expect(testCrmJson.ok).toBe(true);
+    expect(testCrmJson.mock).toBe(true);
+
+    // Reset back to .env
+    const resetRes = await fetch(BASE_URL + '/admin/api/settings/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ key: 'CRM_WEBHOOK_SECRET' }),
+    });
+    expect(resetRes.status).toBe(200);
+    const resetJson = await resetRes.json();
+    const resetWhItem = resetJson.items.find((i: any) => i.key === 'CRM_WEBHOOK_SECRET');
+    expect(resetWhItem.hasOverride).toBe(false);
   });
 });

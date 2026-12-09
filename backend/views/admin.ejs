@@ -20,6 +20,7 @@
             <button type="button" class="tab-btn active" data-tab="promotions">Акции</button>
             <button type="button" class="tab-btn" data-tab="bookings">Записи на СТО</button>
             <button type="button" class="tab-btn" data-tab="chats">Чат с клиентами</button>
+            <button type="button" class="tab-btn" data-tab="settings">Настройки</button>
         </div>
 
         <section id="tab-promotions" class="tab-panel active">
@@ -132,6 +133,30 @@
                 </div>
             </div>
         </section>
+
+        <section id="tab-settings" class="tab-panel" hidden>
+            <div class="panel-header-row">
+                <div>
+                    <h3 style="margin: 0;">Настройки бэкенда и CRM</h3>
+                    <p class="settings-hint">Сохранённые здесь параметры имеют приоритет выше <code>.env</code> и применяются сразу без перезапуска.</p>
+                </div>
+                <span id="settings-storage-badge" class="settings-storage-badge">Загрузка…</span>
+            </div>
+
+            <div class="settings-actions">
+                <button type="submit" form="settings-form" id="save-settings-btn" class="button">Сохранить настройки</button>
+                <button type="button" id="test-crm-btn" class="button settings-secondary-btn">Проверить связь с CRM</button>
+                <button type="button" id="reset-all-settings-btn" class="button cancel-button">Сбросить все к .env</button>
+            </div>
+
+            <div id="settings-status" class="settings-status" hidden></div>
+
+            <form id="settings-form">
+                <div id="settings-groups">
+                    <p>Загрузка настроек…</p>
+                </div>
+            </form>
+        </section>
     </div>
 
     <script>
@@ -156,6 +181,9 @@
 
                 if (name === 'bookings') {
                     loadBookings();
+                }
+                if (name === 'settings') {
+                    loadSettings();
                 }
                 if (name === 'chats') {
                     loadChats();
@@ -374,6 +402,247 @@
                             input.value = '';
                             loadChats(true);
                         }
+                    });
+            });
+
+            var GROUP_TITLES = {
+                crm: 'Интеграция с CRM',
+                booking: 'Запись и слоты',
+                system: 'Чат, CORS и пересборка'
+            };
+            var SOURCE_LABELS = {
+                override: 'Приоритет: настройки',
+                env: 'Из .env',
+                default: 'По умолчанию'
+            };
+
+            function showSettingsStatus(message, isError) {
+                var box = document.getElementById('settings-status');
+                box.hidden = false;
+                box.textContent = message;
+                box.className = 'settings-status ' + (isError ? 'is-error' : 'is-success');
+            }
+
+            function renderSettingsSnapshot(snapshot) {
+                var badge = document.getElementById('settings-storage-badge');
+                badge.textContent = snapshot.storageMode === 'pg' ? 'Хранилище: PostgreSQL' : 'Хранилище: файл settings.json';
+
+                var container = document.getElementById('settings-groups');
+                while (container.firstChild) container.removeChild(container.firstChild);
+
+                var items = snapshot.items || [];
+                ['crm', 'booking', 'system'].forEach(function (groupKey) {
+                    var groupItems = items.filter(function (it) { return it.group === groupKey; });
+                    if (groupItems.length === 0) return;
+
+                    var card = document.createElement('div');
+                    card.className = 'settings-group';
+
+                    var h4 = document.createElement('h4');
+                    h4.className = 'settings-group-title';
+                    h4.textContent = GROUP_TITLES[groupKey] || groupKey;
+                    card.appendChild(h4);
+
+                    groupItems.forEach(function (item) {
+                        var row = document.createElement('div');
+                        row.className = 'settings-row';
+
+                        var top = document.createElement('div');
+                        top.className = 'settings-row-top';
+
+                        var labelWrap = document.createElement('label');
+                        labelWrap.className = 'settings-label';
+                        labelWrap.setAttribute('for', 'setting-' + item.key);
+                        labelWrap.textContent = item.label + ' ';
+                        var codeEl = document.createElement('code');
+                        codeEl.textContent = item.key;
+                        labelWrap.appendChild(codeEl);
+                        top.appendChild(labelWrap);
+
+                        var badgesWrap = document.createElement('div');
+                        badgesWrap.className = 'settings-row-meta';
+
+                        var srcBadge = document.createElement('span');
+                        srcBadge.className = 'settings-source-badge is-' + item.source;
+                        srcBadge.textContent = SOURCE_LABELS[item.source] || item.source;
+                        badgesWrap.appendChild(srcBadge);
+
+                        if (item.hasOverride) {
+                            var resetBtn = document.createElement('button');
+                            resetBtn.type = 'button';
+                            resetBtn.className = 'settings-reset-btn';
+                            resetBtn.textContent = 'Сбросить к .env';
+                            resetBtn.addEventListener('click', function () {
+                                fetch('/admin/api/settings/reset', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ key: item.key })
+                                })
+                                    .then(function (r) { return r.json(); })
+                                    .then(function (data) {
+                                        if (data && data.ok) {
+                                            renderSettingsSnapshot(data);
+                                            showSettingsStatus('Настройка ' + item.key + ' сброшена к .env / умолчанию.', false);
+                                        } else {
+                                            showSettingsStatus((data && data.error) || 'Не удалось сбросить настройку.', true);
+                                        }
+                                    })
+                                    .catch(function () {
+                                        showSettingsStatus('Ошибка сети при сбросе настройки.', true);
+                                    });
+                            });
+                            badgesWrap.appendChild(resetBtn);
+                        }
+
+                        top.appendChild(badgesWrap);
+                        row.appendChild(top);
+
+                        if (item.type === 'boolean') {
+                            var sel = document.createElement('select');
+                            sel.id = 'setting-' + item.key;
+                            sel.name = item.key;
+                            sel.className = 'settings-input';
+
+                            var inheritVal = item.envPreview !== '' ? item.envPreview : item.defaultValue;
+                            var optInherit = document.createElement('option');
+                            optInherit.value = '';
+                            optInherit.textContent = 'Как в .env (сейчас: ' + inheritVal + ')';
+                            sel.appendChild(optInherit);
+
+                            var optFalse = document.createElement('option');
+                            optFalse.value = 'false';
+                            optFalse.textContent = 'Живая CRM (false)';
+                            sel.appendChild(optFalse);
+
+                            var optTrue = document.createElement('option');
+                            optTrue.value = 'true';
+                            optTrue.textContent = 'Mock-режим (true)';
+                            sel.appendChild(optTrue);
+
+                            sel.value = item.hasOverride ? item.overrideValue : '';
+                            row.appendChild(sel);
+                        } else {
+                            var inp = document.createElement('input');
+                            inp.id = 'setting-' + item.key;
+                            inp.name = item.key;
+                            inp.className = 'settings-input';
+
+                            if (item.type === 'secret') {
+                                inp.type = 'password';
+                                inp.autocomplete = 'new-password';
+                                inp.value = '';
+                                inp.placeholder = item.value
+                                    ? 'Задано (' + item.value + ') — оставьте пустым, чтобы не менять'
+                                    : 'Не задано';
+                            } else if (item.type === 'number') {
+                                inp.type = 'number';
+                                if (item.min !== null) inp.min = String(item.min);
+                                if (item.max !== null) inp.max = String(item.max);
+                                inp.value = item.hasOverride ? item.overrideValue : '';
+                                inp.placeholder = item.envPreview !== ''
+                                    ? 'Из .env: ' + item.envPreview
+                                    : 'По умолчанию: ' + item.defaultValue;
+                            } else {
+                                inp.type = 'text';
+                                inp.value = item.hasOverride ? item.overrideValue : '';
+                                inp.placeholder = item.envPreview !== ''
+                                    ? 'Из .env: ' + item.envPreview
+                                    : (item.defaultValue ? 'По умолчанию: ' + item.defaultValue : 'Не задано');
+                            }
+                            row.appendChild(inp);
+                        }
+
+                        var desc = document.createElement('div');
+                        desc.className = 'settings-desc';
+                        desc.textContent = item.description + (item.type !== 'secret' && item.value ? ' Активно сейчас: ' + item.value : '');
+                        row.appendChild(desc);
+
+                        card.appendChild(row);
+                    });
+
+                    container.appendChild(card);
+                });
+            }
+
+            function loadSettings() {
+                fetch('/admin/api/settings')
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        renderSettingsSnapshot(data);
+                    })
+                    .catch(function () {
+                        showSettingsStatus('Ошибка загрузки настроек.', true);
+                    });
+            }
+
+            document.getElementById('settings-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                var form = e.target;
+                var values = {};
+                Array.prototype.forEach.call(form.elements, function (el) {
+                    if (el.name) {
+                        values[el.name] = el.value;
+                    }
+                });
+
+                fetch('/admin/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ values: values })
+                })
+                    .then(function (r) { return r.json().then(function (d) { return { status: r.status, body: d }; }); })
+                    .then(function (res) {
+                        if (res.status < 400 && res.body && res.body.ok) {
+                            renderSettingsSnapshot(res.body);
+                            showSettingsStatus('Настройки сохранены и применены (приоритет выше .env).', false);
+                        } else {
+                            showSettingsStatus((res.body && res.body.error) || 'Ошибка сохранения настроек.', true);
+                        }
+                    })
+                    .catch(function () {
+                        showSettingsStatus('Ошибка сети при сохранении настроек.', true);
+                    });
+            });
+
+            document.getElementById('test-crm-btn').addEventListener('click', function () {
+                showSettingsStatus('Проверяем подключение к CRM…', false);
+                fetch('/admin/api/settings/test-crm', { method: 'POST' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data && data.ok) {
+                            if (data.mock) {
+                                showSettingsStatus(data.message, false);
+                            } else {
+                                var slotNote = data.nearestSlot ? (' · Ближайший слот: ' + data.nearestSlot.date + ' ' + data.nearestSlot.time) : '';
+                                showSettingsStatus(data.message + ' (' + data.latencyMs + ' мс)' + slotNote, false);
+                            }
+                        } else {
+                            showSettingsStatus('Ошибка подключения к CRM: ' + ((data && data.error) || 'нет ответа'), true);
+                        }
+                    })
+                    .catch(function () {
+                        showSettingsStatus('Ошибка сети при проверке CRM.', true);
+                    });
+            });
+
+            document.getElementById('reset-all-settings-btn').addEventListener('click', function () {
+                if (!window.confirm('Сбросить все переопределённые настройки к значениям из .env / по умолчанию?')) return;
+                fetch('/admin/api/settings/reset', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ all: true })
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data && data.ok) {
+                            renderSettingsSnapshot(data);
+                            showSettingsStatus('Все настройки сброшены к .env / по умолчанию.', false);
+                        } else {
+                            showSettingsStatus((data && data.error) || 'Не удалось сбросить настройки.', true);
+                        }
+                    })
+                    .catch(function () {
+                        showSettingsStatus('Ошибка сети при сбросе настроек.', true);
                     });
             });
         })();
