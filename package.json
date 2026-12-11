@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "dev:mock": "cross-env CRM_MOCK=true node scripts/dev.mjs",
     "dev:astro": "cross-env CRM_MOCK=true astro dev",
     "dev:backend": "cross-env CRM_MOCK=true node backend/index.js",
     "build": "astro build",

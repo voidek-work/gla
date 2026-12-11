@@ -49,7 +49,7 @@ const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
 
       <button
         type="button"
-        class="btn btn-primary btn-sm"
+        class="btn btn-primary btn-sm header-book-btn"
         data-open-booking="header"
       >
         {t.nav.bookBtn}
@@ -68,35 +68,54 @@ const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
       </button>
     </div>
   </div>
-
-  <div class="mobile-drawer" id="mobile-drawer">
-    <a href={getLocalizedPath(lang, 'services')}>{t.nav.services}</a>
-    <a href={getLocalizedPath(lang, 'brands')}>{t.nav.brands}</a>
-    <a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a>
-    <a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a>
-    <a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin}</a>
-    <a href={getLocalizedPath(lang) + '#contacts'}>{t.nav.contacts}</a>
-    <a href={'tel:' + cleanPhone}>{settings.phone}</a>
-    <button type="button" class="btn btn-primary" data-open-booking="mobile-drawer">
-      {t.hero.ctaBook}
-    </button>
-  </div>
   <div class="scroll-progress-bar" aria-hidden="true"></div>
 </header>
+
+<div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+  <a href={getLocalizedPath(lang, 'services')}>{t.nav.services}</a>
+  <a href={getLocalizedPath(lang, 'brands')}>{t.nav.brands}</a>
+  <a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a>
+  <a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a>
+  <a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin}</a>
+  <a href={getLocalizedPath(lang) + '#contacts'}>{t.nav.contacts}</a>
+  <a href={'tel:' + cleanPhone}>{settings.phone}</a>
+  <button type="button" class="btn btn-primary" data-open-booking="mobile-drawer">
+    {t.hero.ctaBook}
+  </button>
+</div>
 
 <script>
   const burgerBtn = document.getElementById('header-burger-btn');
   const drawer = document.getElementById('mobile-drawer');
   if (burgerBtn && drawer) {
+    const setDrawerOpen = (open: boolean) => {
+      drawer.classList.toggle('open', open);
+      burgerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+      document.documentElement.classList.toggle('drawer-open', open);
+    };
+
     burgerBtn.addEventListener('click', () => {
-      const isOpen = drawer.classList.toggle('open');
-      burgerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      setDrawerOpen(!drawer.classList.contains('open'));
     });
+
     drawer.querySelectorAll('a, button').forEach((el) => {
       el.addEventListener('click', () => {
-        drawer.classList.remove('open');
-        burgerBtn.setAttribute('aria-expanded', 'false');
+        setDrawerOpen(false);
       });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && drawer.classList.contains('open')) {
+        setDrawerOpen(false);
+      }
+    });
+
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+    desktopQuery.addEventListener('change', (e) => {
+      if (e.matches && drawer.classList.contains('open')) {
+        setDrawerOpen(false);
+      }
     });
   }
 

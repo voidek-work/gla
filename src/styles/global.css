@@ -35,6 +35,12 @@ body.modal-open {
   overflow: hidden;
 }
 
+html.drawer-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
 img,
 svg {
   display: block;
@@ -229,8 +235,15 @@ h4 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  height: 70px;
+  gap: 10px;
+  height: 60px;
+}
+
+@media (max-width: 479px) {
+  .header-inner {
+    padding: 0 14px;
+    gap: 8px;
+  }
 }
 
 .brand-logo {
@@ -241,8 +254,14 @@ h4 {
 }
 
 .brand-logo img {
-  height: 40px;
+  height: 32px;
   width: auto;
+}
+
+@media (max-width: 379px) {
+  .brand-logo img {
+    height: 30px;
+  }
 }
 
 .desktop-nav {
@@ -267,7 +286,12 @@ h4 {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.header-book-btn {
+  display: none;
 }
 
 .header-phone {
@@ -283,14 +307,15 @@ h4 {
   align-items: center;
   background: rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-pill);
-  padding: 3px;
+  padding: 2px;
   gap: 2px;
+  flex-shrink: 0;
 }
 
 .lang-switcher a {
-  padding: 4px 9px;
+  padding: 4px 7px;
   border-radius: var(--radius-pill);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-on-dark-muted);
 }
@@ -303,10 +328,12 @@ h4 {
 .burger-btn {
   display: inline-flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
   gap: 5px;
   width: 38px;
   height: 38px;
+  flex-shrink: 0;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--border-dark);
   border-radius: 8px;
@@ -320,18 +347,34 @@ h4 {
   height: 2px;
   background: #ffffff;
   border-radius: 2px;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.burger-btn[aria-expanded='true'] span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.burger-btn[aria-expanded='true'] span:nth-child(2) {
+  opacity: 0;
+}
+
+.burger-btn[aria-expanded='true'] span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
 }
 
 .mobile-drawer {
   display: none;
   position: fixed;
-  inset: 70px 0 0 0;
+  inset: 60px 0 0 0;
   z-index: 59;
   background: var(--bg-dark);
-  padding: 24px 20px 100px;
+  padding: 16px 20px calc(92px + env(safe-area-inset-bottom));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   flex-direction: column;
-  gap: 14px;
+  gap: 4px;
 }
 
 .mobile-drawer.open {
@@ -339,11 +382,16 @@ h4 {
 }
 
 .mobile-drawer a {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
   padding: 12px 0;
   border-bottom: 1px solid var(--border-dark);
   color: #ffffff;
+}
+
+.mobile-drawer .btn {
+  margin-top: 12px;
+  flex-shrink: 0;
 }
 
 /* Video Background */
@@ -1695,6 +1743,36 @@ h4 {
 
 /* Responsive Breakpoints */
 @media (min-width: 768px) {
+  .header-inner {
+    height: 70px;
+    gap: 16px;
+  }
+
+  .brand-logo img {
+    height: 40px;
+  }
+
+  .header-actions {
+    gap: 12px;
+  }
+
+  .header-book-btn {
+    display: inline-flex;
+  }
+
+  .lang-switcher {
+    padding: 3px;
+  }
+
+  .lang-switcher a {
+    padding: 4px 9px;
+    font-size: 0.78rem;
+  }
+
+  .mobile-drawer {
+    inset: 70px 0 0 0;
+  }
+
   .sticky-mobile-bar {
     display: none;
   }
@@ -1756,6 +1834,10 @@ h4 {
 
   .burger-btn {
     display: none;
+  }
+
+  .mobile-drawer {
+    display: none !important;
   }
 
   .grid-3 {

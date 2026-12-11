@@ -148,6 +148,97 @@ test.describe('Responsive layout and navigation', () => {
     await expect(page).toHaveURL(/\/en\/prices\/$/);
     await expect(page.locator('main h1').first()).toContainText('Maintenance & Repair Calculator');
   });
+
+  test('mobile burger menu fits inside header and opens full-height drawer at 320px, 375px, and 390px', async ({
+    page,
+  }) => {
+    const viewports = [
+      { width: 320, height: 568 },
+      { width: 375, height: 667 },
+      { width: 390, height: 844 },
+    ];
+    for (const lang of ['ru', 'ka', 'en']) {
+      await page.goto(`/${lang}/`, { waitUntil: 'domcontentloaded' });
+      for (const vp of viewports) {
+        await page.setViewportSize(vp);
+
+        const overflow = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }));
+        expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
+
+        const burger = page.locator('#header-burger-btn');
+        await expect(burger).toBeVisible();
+        const burgerBox = await burger.boundingBox();
+        expect(burgerBox).not.toBeNull();
+        expect(burgerBox!.x).toBeGreaterThanOrEqual(0);
+        expect(burgerBox!.x + burgerBox!.width).toBeLessThanOrEqual(vp.width + 1);
+        expect(burgerBox!.width).toBeGreaterThanOrEqual(36);
+
+        const langBox = await page.locator('.lang-switcher').boundingBox();
+        const logoBox = await page.locator('.brand-logo').boundingBox();
+        const actionsBox = await page.locator('.header-actions').boundingBox();
+        expect(langBox).not.toBeNull();
+        expect(logoBox).not.toBeNull();
+        expect(actionsBox).not.toBeNull();
+        expect(langBox!.x + langBox!.width).toBeLessThanOrEqual(burgerBox!.x + 1);
+        expect(logoBox!.x + logoBox!.width).toBeLessThanOrEqual(actionsBox!.x + 1);
+
+        await burger.click();
+        const drawer = page.locator('#mobile-drawer');
+        await expect(drawer).toBeVisible();
+        await expect(page.locator('html')).toHaveClass(/drawer-open/);
+
+        const drawerBox = await drawer.boundingBox();
+        expect(drawerBox).not.toBeNull();
+        expect(drawerBox!.height).toBeGreaterThanOrEqual(vp.height - 80);
+
+        const drawerCta = drawer.locator('[data-open-booking="mobile-drawer"]');
+        await expect(drawerCta).toBeVisible();
+        const ctaBox = await drawerCta.boundingBox();
+        expect(ctaBox).not.toBeNull();
+        expect(ctaBox!.x + ctaBox!.width).toBeLessThanOrEqual(vp.width + 1);
+
+        await page.keyboard.press('Escape');
+        await expect(drawer).toBeHidden();
+        await expect(page.locator('html')).not.toHaveClass(/drawer-open/);
+      }
+    }
+
+    // Verify scroll lock & sticky header while drawer is open after scrolling down
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/ru/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' as ScrollBehavior }));
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    expect(scrollBefore).toBeGreaterThan(0);
+
+    await page.locator('#header-burger-btn').click();
+    const drawer = page.locator('#mobile-drawer');
+    await expect(drawer).toBeVisible();
+    await expect(page.locator('html')).toHaveClass(/drawer-open/);
+
+    const headerBox = await page.locator('.site-header').boundingBox();
+    expect(headerBox).not.toBeNull();
+    expect(Math.abs(headerBox!.y)).toBeLessThanOrEqual(1);
+
+    await page.mouse.move(200, 300);
+    await page.mouse.wheel(0, 600);
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(150);
+    const scrollWhileOpen = await page.evaluate(() => window.scrollY);
+    expect(scrollWhileOpen).toBe(scrollBefore);
+    const headerBoxAfterScroll = await page.locator('.site-header').boundingBox();
+    expect(headerBoxAfterScroll).not.toBeNull();
+    expect(Math.abs(headerBoxAfterScroll!.y)).toBeLessThanOrEqual(1);
+
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(page.locator('html')).not.toHaveClass(/drawer-open/);
+    const scrollAfterClose = await page.evaluate(() => window.scrollY);
+    expect(scrollAfterClose).toBe(scrollBefore);
+  });
 });
 
 test.describe('CRO Interactive Flows & Widgets', () => {
