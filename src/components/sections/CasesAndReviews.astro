@@ -37,6 +37,27 @@ const yandexReviewsCount = Number(reputation?.yandex?.totalReviews || 44);
 const yandexReviewHref =
   reputation?.yandex?.reviewUrl || 'https://yandex.ru/maps/org/georgia_like_auto/105643844205/reviews/';
 
+const calcWeightedCombined = (gR: number, gC: number, yR: number, yC: number) => {
+  const gw = gR > 0 ? Math.max(1, gC) : 0;
+  const yw = yR > 0 ? Math.max(1, yC) : 0;
+  const totalW = gw + yw;
+  if (totalW <= 0) return 0;
+  return Math.round(((gR * gw + yR * yw) / totalW) * 10) / 10;
+};
+
+const gNum = Number(reputation?.google?.rating || 4.6);
+const yNum = Number(reputation?.yandex?.rating || 5.0);
+const combinedRatingNum =
+  reputation?.combinedRating && reputation.combinedRating > 0
+    ? Number(reputation.combinedRating)
+    : calcWeightedCombined(gNum, googleReviewsCount, yNum, yandexReviewsCount);
+const combinedRatingVal = combinedRatingNum.toFixed(1);
+const combinedReviewsCount =
+  reputation?.combinedReviews && reputation.combinedReviews > 0
+    ? Number(reputation.combinedReviews)
+    : googleReviewsCount + yandexReviewsCount;
+const combinedLabelWord = lang === 'ka' ? 'საშუალო' : lang === 'en' ? 'Average' : 'Средний';
+
 const initialReviews =
   reputation?.reviews && reputation.reviews.length > 0
     ? reputation.reviews.slice(0, 6)
@@ -133,6 +154,16 @@ const reelThumbnails = [
     <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
       <h3 style="font-size: 1.5rem; margin: 0;">{t.cases.reviewsTitle}</h3>
       <div id="gla-rating-badges" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+        <div
+          id="gla-combined-rating-badge"
+          style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; background: #0f172a; border: 1px solid #1e293b; color: #fff; font-size: 0.86rem; box-shadow: 0 2px 8px rgba(15,23,42,0.12);"
+        >
+          <span style="font-size: 0.9rem;">★</span>
+          <strong style="font-size: 0.98rem;">{combinedRatingVal} ★</strong>
+          <span style="color: #cbd5e1; font-size: 0.8rem;">
+            {combinedLabelWord} ({combinedReviewsCount} {reviewsLabelWord(combinedReviewsCount, lang)})
+          </span>
+        </div>
         <a
           id="gla-google-rating-badge"
           href={googleReviewHref}
@@ -201,6 +232,9 @@ const reelThumbnails = [
 <script is:inline>
   (function () {
     var track = document.getElementById('gla-reviews-track');
+    var combinedEl = document.getElementById('gla-combined-rating-badge');
+    var heroRatingEl = document.getElementById('hero-combined-rating-value');
+    var heroLabelEl = document.getElementById('hero-combined-rating-label');
     var googleEl = document.getElementById('gla-google-rating-badge');
     var yandexEl = document.getElementById('gla-yandex-rating-badge');
     if (!track) return;
@@ -229,6 +263,41 @@ const reelThumbnails = [
       })
       .then(function (data) {
         if (!data) return;
+
+        var gR = Number(data.google && data.google.rating ? data.google.rating : 0);
+        var gC = Number(data.google && data.google.totalReviews ? data.google.totalReviews : 0);
+        var yR = Number(data.yandex && data.yandex.rating ? data.yandex.rating : 0);
+        var yC = Number(data.yandex && data.yandex.totalReviews ? data.yandex.totalReviews : 0);
+        var gw = gR > 0 ? Math.max(1, gC) : 0;
+        var yw = yR > 0 ? Math.max(1, yC) : 0;
+        var liveCombined =
+          data.combinedRating && Number(data.combinedRating) > 0
+            ? Number(data.combinedRating)
+            : gw + yw > 0
+              ? Math.round(((gR * gw + yR * yw) / (gw + yw)) * 10) / 10
+              : 0;
+        var liveTotalReviews =
+          data.combinedReviews && Number(data.combinedReviews) > 0
+            ? Number(data.combinedReviews)
+            : gC + yC;
+
+        if (liveCombined > 0) {
+          var formattedCombined = liveCombined.toFixed(1) + ' ★';
+          if (heroRatingEl) heroRatingEl.textContent = formattedCombined;
+          if (heroLabelEl && liveTotalReviews > 0) {
+            var baseLbl = pageLang === 'ka' ? 'Yandex და Google' : pageLang === 'en' ? 'Yandex & Google' : 'Яндекс и Google';
+            heroLabelEl.textContent = baseLbl + ' (' + liveTotalReviews + ')';
+          }
+          if (combinedEl) {
+            var cStrong = combinedEl.querySelector('strong');
+            var cSpans = combinedEl.querySelectorAll('span');
+            if (cStrong) cStrong.textContent = formattedCombined;
+            if (cSpans[1] && liveTotalReviews > 0) {
+              var avgLbl = pageLang === 'ka' ? 'საშუალო' : pageLang === 'en' ? 'Average' : 'Средний';
+              cSpans[1].textContent = avgLbl + ' (' + liveTotalReviews + ' ' + wordForCount(liveTotalReviews) + ')';
+            }
+          }
+        }
 
         if (googleEl && data.google && data.google.rating > 0) {
           var gStrong = googleEl.querySelector('strong');

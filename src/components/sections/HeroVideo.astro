@@ -23,6 +23,25 @@ const workshopSpecs =
     : lang === 'en'
       ? settings.stats.liftsCount + ' LIFTS · ' + settings.hourlyRateGel + ' ₾/HR'
       : settings.stats.liftsCount + ' ПОДЪЁМНИКА · ' + settings.hourlyRateGel + ' ₾/ЧАС';
+
+const rep = settings.reputation;
+const heroCombinedNum = (() => {
+  if (rep?.combinedRating && rep.combinedRating > 0) return Number(rep.combinedRating);
+  const gR = Number(rep?.google?.rating || 0);
+  const gC = Number(rep?.google?.totalReviews || 0);
+  const yR = Number(rep?.yandex?.rating || 0);
+  const yC = Number(rep?.yandex?.totalReviews || 0);
+  const totalW = (gR > 0 ? Math.max(1, gC) : 0) + (yR > 0 ? Math.max(1, yC) : 0);
+  if (totalW > 0) {
+    return ((gR > 0 ? gR * Math.max(1, gC) : 0) + (yR > 0 ? yR * Math.max(1, yC) : 0)) / totalW;
+  }
+  return 0;
+})();
+const heroCombinedRating = heroCombinedNum > 0 ? heroCombinedNum.toFixed(1) + ' ★' : null;
+const heroCombinedReviews =
+  rep?.combinedReviews && rep.combinedReviews > 0
+    ? Number(rep.combinedReviews)
+    : Number(rep?.google?.totalReviews || 0) + Number(rep?.yandex?.totalReviews || 0);
 ---
 
 <section class="section section-dark hero-section">
@@ -128,10 +147,22 @@ const workshopSpecs =
         {
           t.hero.trustItems.map((item, idx) => (
             <div class="hero-kpi">
-              <div class="hero-kpi-value">
-                {idx === 1 ? settings.stats.repairsCount.toLocaleString('en-US') + '+' : item.value}
+              <div
+                class="hero-kpi-value"
+                id={idx === 0 ? 'hero-combined-rating-value' : undefined}
+              >
+                {idx === 0
+                  ? heroCombinedRating || item.value
+                  : idx === 1
+                    ? settings.stats.repairsCount.toLocaleString('en-US') + '+'
+                    : item.value}
               </div>
-              <div class="hero-kpi-label">{item.label}</div>
+              <div
+                class="hero-kpi-label"
+                id={idx === 0 ? 'hero-combined-rating-label' : undefined}
+              >
+                {idx === 0 && heroCombinedReviews > 0 ? `${item.label} (${heroCombinedReviews})` : item.label}
+              </div>
             </div>
           ))
         }
