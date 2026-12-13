@@ -1,4 +1,87 @@
-import type { Lang, PriceCatalog, PriceItem, SiteSettings } from './types';
+import type { Lang, PriceCatalog, PriceItem, SiteSettings, SiteVacanciesPayload } from './types';
+
+const MOCK_VACANCIES: SiteVacanciesPayload = {
+  enabled: true,
+  hrPhone: '+995 591 545 105',
+  hrWhatsappNumber: '995591545105',
+  hrTelegram: 'sto_batumi',
+  items: [
+    {
+      id: 37,
+      slug: 'avtomekhanik-motorist-v-sovremennyy-avtoservis-georgia-like-auto-batumi',
+      title: 'Автомеханик-моторист в современный автосервис «Georgia Like Auto» (Батуми)',
+      department: 'Ремзона',
+      salary: 'Прозрачная выработка',
+      schedule: '10:00 – 19:00',
+      location: 'Батуми · район аэропорта',
+      summary: 'Диагностика ДВС, ГРМ, ГБЦ, ремонт турбин и сварочные работы. Светлая ремзона, 3 подъёмника, кран 1.5 т, пресс 20 т.',
+      blocks: [
+        { type: 'heading', text: 'Что предстоит делать' },
+        {
+          type: 'list',
+          items: [
+            'Комплексная диагностика ДВС, замер компрессии, проверка дымогенератором и тест CO2.',
+            'Замена ремней и цепей ГРМ, замена прокладок ГБЦ.',
+            'Капитальный ремонт двигателей и ремонт турбин.',
+          ],
+        },
+        { type: 'heading', text: 'Мы предлагаем' },
+        {
+          type: 'list',
+          items: [
+            'Прозрачный расчёт на основе выработки и официальное сотрудничество.',
+            'Светлая ремзона, диагностические сканеры, специнструмент.',
+          ],
+        },
+      ],
+      updatedAt: '2026-12-13T10:00:00.000Z',
+    },
+    {
+      id: 38,
+      slug: 'avtomekhanik-khodovshchik-v-sovremennyy-avtoservis-georgia-like-auto-batumi',
+      title: 'Автомеханик-ходовщик в современный автосервис «Georgia Like Auto» (Батуми)',
+      department: 'Ремзона',
+      salary: 'Прозрачная выработка',
+      schedule: '10:00 – 19:00',
+      location: 'Батуми · район аэропорта',
+      summary: 'Диагностика подвески, замена амортизаторов, рычагов, рулевых реек, ШРУСов, перепрессовка сайлентблоков, тормозная система и ТО.',
+      blocks: [
+        { type: 'heading', text: 'Что предстоит делать' },
+        {
+          type: 'list',
+          items: [
+            'Комплексная диагностика подвески на подъёмнике.',
+            'Замена узлов ходовой части и обслуживание тормозных систем.',
+            'Плановое ТО и замена технических жидкостей.',
+          ],
+        },
+      ],
+      updatedAt: '2026-12-13T10:00:00.000Z',
+    },
+    {
+      id: 47,
+      slug: 'menedzher-po-podboru-avtozapchastey-zapchastist-v-avtoservis-georgia-like-auto-batumi',
+      title: 'Менеджер по подбору автозапчастей / Запчастист',
+      department: 'Запчасти и склад',
+      salary: '1300 GEL + 8–10% от маржи',
+      schedule: 'пн–пт с 10:00 до 19:00',
+      location: 'Батуми · район аэропорта',
+      summary: 'Подбор запчастей по VIN, работа с поставщиками и авторазборами, управление складом и снабжение ремзоны.',
+      blocks: [
+        { type: 'heading', text: 'Основные задачи' },
+        {
+          type: 'list',
+          items: [
+            'Снабжение механиков запчастями и расходниками.',
+            'Подбор деталей по VIN, заказы у поставщиков и контроль доставки.',
+            'Учёт и поддержание порядка на складе.',
+          ],
+        },
+      ],
+      updatedAt: '2026-12-13T10:00:00.000Z',
+    },
+  ],
+};
 
 let cachedBuildData: { settings: SiteSettings; prices: PriceCatalog } | null = null;
 
@@ -42,6 +125,7 @@ const MOCK_SETTINGS: SiteSettings = {
       'oil_change_engine',
     ],
   },
+  vacancies: MOCK_VACANCIES,
 };
 
 const MOCK_PRICE_ITEMS: PriceItem[] = [

@@ -13,6 +13,7 @@ const t = getDict(lang);
 const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
 const portalEnabled = settings.portal?.enabled !== false;
 const portalHref = (settings.portal?.path || '/portal') + '?lang=' + lang;
+const careersEnabled = settings.vacancies?.enabled !== false;
 ---
 
 <header class="site-header">
@@ -27,6 +28,7 @@ const portalHref = (settings.portal?.path || '/portal') + '?lang=' + lang;
       <a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a>
       <a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a>
       <a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin}</a>
+      {careersEnabled && <a href={getLocalizedPath(lang, 'careers')}>{t.nav.careers}</a>}
       <a href={getLocalizedPath(lang) + '#contacts'}>{t.nav.contacts}</a>
     </nav>
 
@@ -95,6 +97,7 @@ const portalHref = (settings.portal?.path || '/portal') + '?lang=' + lang;
   <a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a>
   <a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a>
   <a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin}</a>
+  {careersEnabled && <a href={getLocalizedPath(lang, 'careers')}>{t.nav.careers}</a>}
   <a href={getLocalizedPath(lang) + '#contacts'}>{t.nav.contacts}</a>
   {
     portalEnabled && (

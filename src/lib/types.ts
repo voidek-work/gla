@@ -42,6 +42,33 @@ export interface SiteReputation {
   updatedAt?: string;
 }
 
+export interface SiteVacancyBlock {
+  type: 'heading' | 'paragraph' | 'list';
+  text?: string;
+  items?: string[];
+}
+
+export interface SiteVacancy {
+  id: number;
+  slug: string;
+  title: string;
+  department: string;
+  salary: string | null;
+  schedule: string | null;
+  location: string;
+  summary: string;
+  blocks: SiteVacancyBlock[];
+  updatedAt: string;
+}
+
+export interface SiteVacanciesPayload {
+  enabled: boolean;
+  hrPhone: string;
+  hrWhatsappNumber: string;
+  hrTelegram: string;
+  items: SiteVacancy[];
+}
+
 export interface SiteSettings {
   hourlyRateGel: number;
   phone: string;
@@ -50,6 +77,7 @@ export interface SiteSettings {
   partsSiteUrl: string;
   mapsUrl?: string;
   reputation?: SiteReputation | null;
+  vacancies?: SiteVacanciesPayload | null;
   workingHours: {
     timezone: string;
     days: number[];

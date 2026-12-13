@@ -2,7 +2,7 @@ const http = require('http');
 const https = require('https');
 const settings = require('../services/settings');
 
-const API_ONLY_PREFIXES = ['/api/v1/portal', '/api/v1/abcp/public', '/storage'];
+const API_ONLY_PREFIXES = ['/api/v1/portal', '/api/v1/abcp/public', '/api/v1/site/public', '/storage'];
 const PORTAL_EXACT_OR_PREFIX = [
   '/portal',
   '/quote',

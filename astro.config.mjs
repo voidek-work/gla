@@ -126,6 +126,9 @@ export default defineConfig({
     format: 'directory',
   },
   vite: {
+    optimizeDeps: {
+      include: ['preact', 'preact/hooks'],
+    },
     plugins: [createCrmPortalProxyPlugin(crmOrigin)],
   },
 });

@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CareersPageContent from '../../../components/sections/CareersPageContent';
+import ContactsMap from '../../../components/sections/ContactsMap.astro';
+import { getBuildData } from '../../../lib/crm-build';
+import { getDict, getLocalizedPath, isSupportedLang, SUPPORTED_LANGS } from '../../../lib/i18n';
+import { buildBreadcrumbSchema } from '../../../lib/schema';
+import type { Lang, SiteVacanciesPayload } from '../../../lib/types';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang: Lang = isSupportedLang(Astro.params.lang) ? Astro.params.lang : 'ru';
+const t = getDict(lang);
+const { settings, prices } = await getBuildData();
+
+const initialVacancies: SiteVacanciesPayload = settings.vacancies || {
+  enabled: true,
+  hrPhone: settings.phone,
+  hrWhatsappNumber: settings.whatsappNumber,
+  hrTelegram: 'sto_batumi',
+  items: [],
+};
+
+const breadcrumbs = buildBreadcrumbSchema([
+  { name: 'Georgia Like Auto', url: 'https://sto-batumi.ge' + getLocalizedPath(lang) },
+  { name: t.nav.careers, url: 'https://sto-batumi.ge' + getLocalizedPath(lang, 'careers') },
+]);
+
+const jobSchemas =
+  initialVacancies.enabled !== false
+    ? initialVacancies.items.map((vac) => ({
+        '@context': 'https://schema.org',
+        '@type': 'JobPosting',
+        title: vac.title,
+        description: vac.summary || vac.title,
+        employmentType: 'FULL_TIME',
+        hiringOrganization: {
+          '@type': 'Organization',
+          name: 'Georgia Like Auto',
+          sameAs: 'https://sto-batumi.ge',
+        },
+        jobLocation: {
+          '@type': 'Place',
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: settings.address,
+            addressLocality: 'Batumi',
+            addressRegion: 'Adjara',
+            addressCountry: 'GE',
+          },
+        },
+      }))
+    : [];
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.seo.careersTitle}
+  description={t.seo.careersDesc}
+  subPath="careers"
+  settings={settings}
+  prices={prices}
+  extraSchema={[breadcrumbs, ...jobSchemas]}
+>
+  <CareersPageContent
+    client:load
+    lang={lang}
+    settings={settings}
+    initialVacancies={initialVacancies}
+    copy={t.careers}
+  />
+  <ContactsMap lang={lang} settings={settings} />
+</BaseLayout>

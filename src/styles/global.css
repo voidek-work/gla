@@ -1842,8 +1842,32 @@ h4 {
 }
 
 @media (min-width: 1024px) {
+  .header-inner {
+    gap: 8px;
+  }
+
+  .brand-logo img {
+    height: 32px;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .header-portal-btn {
+    padding: 6px 9px;
+    font-size: 0.78rem;
+  }
+
+  .header-book-btn {
+    padding: 7px 11px;
+    font-size: 0.78rem;
+  }
+
   .desktop-nav {
     display: flex;
+    gap: 8px;
+    font-size: 0.76rem;
   }
 
   .burger-btn {
@@ -1893,7 +1917,51 @@ h4 {
   }
 }
 
-@media (min-width: 1240px) {
+@media (min-width: 1200px) {
+  .header-inner {
+    gap: 12px;
+  }
+
+  .brand-logo img {
+    height: 38px;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .header-portal-btn {
+    padding: 8px 13px;
+    font-size: 0.84rem;
+  }
+
+  .header-book-btn {
+    padding: 8px 14px;
+    font-size: 0.84rem;
+  }
+
+  .desktop-nav {
+    gap: 11px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (min-width: 1360px) {
+  .header-inner {
+    gap: 16px;
+  }
+
+  .header-actions {
+    gap: 10px;
+  }
+
+  .desktop-nav {
+    gap: 14px;
+    font-size: 0.86rem;
+  }
+}
+
+@media (min-width: 1440px) {
   .header-phone {
     display: inline-block;
   }

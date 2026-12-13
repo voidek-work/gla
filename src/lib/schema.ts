@@ -50,7 +50,7 @@ export function buildAutoRepairSchema(settings: SiteSettings, lang: Lang): Recor
     },
     sameAs: [
       'https://www.instagram.com/sto_batumi/',
-      'https://t.me/georgia_like_auto_batumi',
+      'https://t.me/sto_batumi',
       'https://www.facebook.com/sto.batumi',
     ],
   };
