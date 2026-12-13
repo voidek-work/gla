@@ -26,6 +26,7 @@ const PORTAL_PROXY_PREFIXES = [
   '/manifest.webmanifest',
   '/pwa-icon.svg',
   '/api/v1/portal',
+  '/api/v1/site/public',
   '/api/v1/abcp/public',
   '/storage',
 ];

@@ -14,6 +14,34 @@ export type PriceCategory =
 
 export type PriceType = 'fixed' | 'from' | 'range' | 'per_hour' | 'negotiable';
 
+export interface SitePublicReview {
+  id: string;
+  platform: 'yandex' | 'google' | 'nps';
+  authorName: string;
+  avatarUrl?: string | null;
+  rating: number;
+  text: string;
+  dateLabel?: string;
+}
+
+export interface SiteReputation {
+  yandex: {
+    rating: number;
+    totalReviews: number;
+    totalRatings?: number | null;
+    reviewUrl?: string | null;
+  };
+  google: {
+    rating: number;
+    totalReviews: number;
+    reviewUrl?: string | null;
+  };
+  combinedRating: number;
+  combinedReviews: number;
+  reviews: SitePublicReview[];
+  updatedAt?: string;
+}
+
 export interface SiteSettings {
   hourlyRateGel: number;
   phone: string;
@@ -21,6 +49,7 @@ export interface SiteSettings {
   address: string;
   partsSiteUrl: string;
   mapsUrl?: string;
+  reputation?: SiteReputation | null;
   workingHours: {
     timezone: string;
     days: number[];

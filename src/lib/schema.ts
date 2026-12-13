@@ -39,8 +39,14 @@ export function buildAutoRepairSchema(settings: SiteSettings, lang: Lang): Recor
     ],
     aggregateRating: {
       '@type': 'AggregateRating',
-      ratingValue: '4.9',
-      reviewCount: '120',
+      ratingValue:
+        settings.reputation && settings.reputation.combinedRating > 0
+          ? String(settings.reputation.combinedRating)
+          : '4.9',
+      reviewCount:
+        settings.reputation && settings.reputation.combinedReviews > 0
+          ? String(settings.reputation.combinedReviews)
+          : '120',
     },
     sameAs: [
       'https://www.instagram.com/sto_batumi/',

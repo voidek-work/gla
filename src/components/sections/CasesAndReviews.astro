@@ -1,14 +1,54 @@
 ---
 import { CASE_STUDIES, REVIEWS } from '../../lib/data';
 import { getDict } from '../../lib/i18n';
-import type { Lang } from '../../lib/types';
+import type { Lang, SiteReputation } from '../../lib/types';
 
 interface Props {
   lang: Lang;
+  reputation?: SiteReputation | null;
 }
 
-const { lang } = Astro.props;
+const { lang, reputation } = Astro.props;
 const t = getDict(lang);
+
+const reviewsLabelWord = (count: number, l: Lang) => {
+  if (l === 'ka') return 'შეფასება';
+  if (l === 'en') return count === 1 ? 'review' : 'reviews';
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  if (mod100 >= 11 && mod100 <= 14) return 'отзывов';
+  if (mod10 === 1) return 'отзыв';
+  if (mod10 >= 2 && mod10 <= 4) return 'отзыва';
+  return 'отзывов';
+};
+
+const platformBadgeText = (p: string, l: Lang) => {
+  if (p === 'google') return 'Google Maps';
+  if (p === 'yandex') return l === 'ka' || l === 'en' ? 'Yandex Maps' : 'Яндекс Карты';
+  return l === 'ka' ? 'სერვისის კლიენტი' : l === 'en' ? 'Verified Client' : 'Клиент сервиса';
+};
+
+const googleRatingVal = reputation?.google?.rating ? Number(reputation.google.rating).toFixed(1) : '4.6';
+const googleReviewsCount = Number(reputation?.google?.totalReviews || 128);
+const googleReviewHref = reputation?.google?.reviewUrl || 'https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA';
+
+const yandexRatingVal = reputation?.yandex?.rating ? Number(reputation.yandex.rating).toFixed(1) : '5.0';
+const yandexReviewsCount = Number(reputation?.yandex?.totalReviews || 44);
+const yandexReviewHref =
+  reputation?.yandex?.reviewUrl || 'https://yandex.ru/maps/org/georgia_like_auto/105643844205/reviews/';
+
+const initialReviews =
+  reputation?.reviews && reputation.reviews.length > 0
+    ? reputation.reviews.slice(0, 6)
+    : REVIEWS.map((rev) => ({
+        id: rev.id,
+        platform: 'yandex' as const,
+        authorName: rev.author,
+        avatarUrl: rev.avatar,
+        rating: rev.rating,
+        text: rev.text[lang],
+        dateLabel: '',
+      }));
 const reelThumbnails = [
   '/img/posters/diagnostics-poster.webp',
   '/img/posters/equipment-poster.webp',
@@ -92,31 +132,218 @@ const reelThumbnails = [
 
     <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
       <h3 style="font-size: 1.5rem; margin: 0;">{t.cases.reviewsTitle}</h3>
-      <iframe
-        src="https://yandex.ru/sprav/widget/rating-badge/105643844205?type=rating"
-        width="150"
-        height="50"
-        frameborder="0"
-        title="Yandex rating badge"
-        loading="lazy"
-      ></iframe>
+      <div id="gla-rating-badges" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+        <a
+          id="gla-google-rating-badge"
+          href={googleReviewHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--border-light); text-decoration: none; color: var(--text-dark); font-size: 0.86rem; box-shadow: 0 2px 8px rgba(0,0,0,0.04);"
+        >
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #eef2ff; color: #2563eb; font-weight: 800; font-size: 0.78rem;">G</span>
+          <strong style="font-size: 0.96rem;">{googleRatingVal} ★</strong>
+          <span style="color: var(--text-muted); font-size: 0.82rem;">Google ({googleReviewsCount} {reviewsLabelWord(googleReviewsCount, lang)})</span>
+        </a>
+        <a
+          id="gla-yandex-rating-badge"
+          href={yandexReviewHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--border-light); text-decoration: none; color: var(--text-dark); font-size: 0.86rem; box-shadow: 0 2px 8px rgba(0,0,0,0.04);"
+        >
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #fef3c7; color: #d97706; font-weight: 800; font-size: 0.78rem;">Я</span>
+          <strong style="font-size: 0.96rem;">{yandexRatingVal} ★</strong>
+          <span style="color: var(--text-muted); font-size: 0.82rem;">{lang === 'ru' ? 'Яндекс' : 'Yandex'} ({yandexReviewsCount} {reviewsLabelWord(yandexReviewsCount, lang)})</span>
+        </a>
+      </div>
     </div>
 
-    <div class="reviews-track">
+    <div id="gla-reviews-track" class="reviews-track" data-lang={lang}>
       {
-        REVIEWS.map((rev) => (
-          <article class="card-light">
-            <div class="review-user">
-              <img class="review-avatar" src={rev.avatar} alt={rev.author} loading="lazy" />
-              <div>
-                <div style="font-weight: 700; font-size: 0.96rem;">{rev.author}</div>
-                <div style="font-size: 0.82rem;">⭐⭐⭐⭐⭐</div>
+        initialReviews.map((rev) => (
+          <article class="card-light" style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+            <div>
+              <div class="review-user" style="justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                  {rev.avatarUrl ? (
+                    <img class="review-avatar" src={rev.avatarUrl} alt={rev.authorName} loading="lazy" />
+                  ) : (
+                    <div
+                      class="review-avatar"
+                      style="display: flex; align-items: center; justify-content: center; background: #f1f5f9; color: #334155; font-weight: 800; font-size: 1rem; border: 1px solid #e2e8f0;"
+                    >
+                      {(rev.authorName || 'К').slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <div style="min-width: 0;">
+                    <div style="font-weight: 700; font-size: 0.96rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                      {rev.authorName}
+                    </div>
+                    <div style="font-size: 0.82rem;">{'⭐'.repeat(Math.min(5, Math.max(1, Number(rev.rating || 5))))}</div>
+                  </div>
+                </div>
+                <span style="font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #f8fafc; border: 1px solid var(--border-light); color: var(--text-muted); white-space: nowrap;">
+                  {platformBadgeText(rev.platform, lang)}
+                </span>
               </div>
+              <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted); line-height: 1.55;">{rev.text}</p>
             </div>
-            <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">{rev.text[lang]}</p>
+            {rev.dateLabel && (
+              <div style="font-size: 0.76rem; color: var(--text-muted); opacity: 0.8;">{rev.dateLabel}</div>
+            )}
           </article>
         ))
       }
     </div>
   </div>
 </section>
+
+<script is:inline>
+  (function () {
+    var track = document.getElementById('gla-reviews-track');
+    var googleEl = document.getElementById('gla-google-rating-badge');
+    var yandexEl = document.getElementById('gla-yandex-rating-badge');
+    if (!track) return;
+    var pageLang = track.getAttribute('data-lang') || 'ru';
+
+    function wordForCount(n) {
+      if (pageLang === 'ka') return 'შეფასება';
+      if (pageLang === 'en') return n === 1 ? 'review' : 'reviews';
+      var m100 = n % 100;
+      var m10 = n % 10;
+      if (m100 >= 11 && m100 <= 14) return 'отзывов';
+      if (m10 === 1) return 'отзыв';
+      if (m10 >= 2 && m10 <= 4) return 'отзыва';
+      return 'отзывов';
+    }
+
+    function platformName(p) {
+      if (p === 'google') return 'Google Maps';
+      if (p === 'yandex') return pageLang === 'ru' ? 'Яндекс Карты' : 'Yandex Maps';
+      return pageLang === 'ka' ? 'სერვისის კლიენტი' : pageLang === 'en' ? 'Verified Client' : 'Клиент сервиса';
+    }
+
+    fetch('/api/v1/site/public/reputation')
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (data) {
+        if (!data) return;
+
+        if (googleEl && data.google && data.google.rating > 0) {
+          var gStrong = googleEl.querySelector('strong');
+          var gSpans = googleEl.querySelectorAll('span');
+          if (gStrong) gStrong.textContent = Number(data.google.rating).toFixed(1) + ' ★';
+          if (gSpans[1]) {
+            var gc = Number(data.google.totalReviews || 0);
+            gSpans[1].textContent = 'Google (' + gc + ' ' + wordForCount(gc) + ')';
+          }
+          if (data.google.reviewUrl) googleEl.setAttribute('href', data.google.reviewUrl);
+        }
+
+        if (yandexEl && data.yandex && data.yandex.rating > 0) {
+          var yStrong = yandexEl.querySelector('strong');
+          var ySpans = yandexEl.querySelectorAll('span');
+          if (yStrong) yStrong.textContent = Number(data.yandex.rating).toFixed(1) + ' ★';
+          if (ySpans[1]) {
+            var yc = Number(data.yandex.totalReviews || 0);
+            ySpans[1].textContent = (pageLang === 'ru' ? 'Яндекс' : 'Yandex') + ' (' + yc + ' ' + wordForCount(yc) + ')';
+          }
+          if (data.yandex.reviewUrl) yandexEl.setAttribute('href', data.yandex.reviewUrl);
+        }
+
+        if (Array.isArray(data.reviews) && data.reviews.length > 0) {
+          track.innerHTML = '';
+          data.reviews.slice(0, 6).forEach(function (rev) {
+            var card = document.createElement('article');
+            card.className = 'card-light';
+            card.style.display = 'flex';
+            card.style.flexDirection = 'column';
+            card.style.justifyContent = 'space-between';
+            card.style.gap = '10px';
+
+            var top = document.createElement('div');
+            var header = document.createElement('div');
+            header.className = 'review-user';
+            header.style.justifyContent = 'space-between';
+
+            var left = document.createElement('div');
+            left.style.display = 'flex';
+            left.style.alignItems = 'center';
+            left.style.gap = '12px';
+            left.style.minWidth = '0';
+
+            if (rev.avatarUrl) {
+              var img = document.createElement('img');
+              img.className = 'review-avatar';
+              img.src = rev.avatarUrl;
+              img.alt = rev.authorName || 'Client';
+              img.loading = 'lazy';
+              left.appendChild(img);
+            } else {
+              var avatar = document.createElement('div');
+              avatar.className = 'review-avatar';
+              avatar.style.display = 'flex';
+              avatar.style.alignItems = 'center';
+              avatar.style.justifyContent = 'center';
+              avatar.style.background = '#f1f5f9';
+              avatar.style.color = '#334155';
+              avatar.style.fontWeight = '800';
+              avatar.style.border = '1px solid #e2e8f0';
+              avatar.textContent = (rev.authorName || 'К').slice(0, 1).toUpperCase();
+              left.appendChild(avatar);
+            }
+
+            var meta = document.createElement('div');
+            meta.style.minWidth = '0';
+            var authorEl = document.createElement('div');
+            authorEl.style.fontWeight = '700';
+            authorEl.style.fontSize = '0.96rem';
+            authorEl.textContent = rev.authorName || 'Клиент';
+            var starsEl = document.createElement('div');
+            starsEl.style.fontSize = '0.82rem';
+            starsEl.textContent = '⭐'.repeat(Math.min(5, Math.max(1, Number(rev.rating || 5))));
+            meta.appendChild(authorEl);
+            meta.appendChild(starsEl);
+            left.appendChild(meta);
+
+            var badge = document.createElement('span');
+            badge.style.fontSize = '0.72rem';
+            badge.style.fontWeight = '700';
+            badge.style.padding = '3px 8px';
+            badge.style.borderRadius = '999px';
+            badge.style.background = '#f8fafc';
+            badge.style.border = '1px solid var(--border-light)';
+            badge.style.color = 'var(--text-muted)';
+            badge.style.whiteSpace = 'nowrap';
+            badge.textContent = platformName(rev.platform);
+
+            header.appendChild(left);
+            header.appendChild(badge);
+            top.appendChild(header);
+
+            var body = document.createElement('p');
+            body.style.margin = '0';
+            body.style.fontSize = '0.9rem';
+            body.style.color = 'var(--text-muted)';
+            body.style.lineHeight = '1.55';
+            body.textContent = rev.text || '';
+            top.appendChild(body);
+            card.appendChild(top);
+
+            if (rev.dateLabel) {
+              var dateEl = document.createElement('div');
+              dateEl.style.fontSize = '0.76rem';
+              dateEl.style.color = 'var(--text-muted)';
+              dateEl.style.opacity = '0.8';
+              dateEl.textContent = rev.dateLabel;
+              card.appendChild(dateEl);
+            }
+
+            track.appendChild(card);
+          });
+        }
+      })
+      .catch(function () {});
+  })();
+</script>
