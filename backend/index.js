@@ -24,6 +24,7 @@ const { createBookingRouter } = require('./routes/booking');
 const { createChatRouter } = require('./routes/chat');
 const { createWebhooksRouter } = require('./routes/webhooks');
 const { createAdminApiRouter } = require('./routes/adminApi');
+const { createPortalProxyMiddleware } = require('./routes/portalProxy');
 
 // --- App & Middleware Setup ---
 const app = express();
@@ -53,6 +54,8 @@ app.use((req, res, next) => {
   }
   return next();
 });
+
+app.use(createPortalProxyMiddleware());
 
 app.use(
   express.json({

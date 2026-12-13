@@ -31,6 +31,7 @@
   "whatsappNumber": "995591545105",
   "address": "112 Nevrestan Shashikashvili, Batumi",
   "partsSiteUrl": "https://parts.sto-batumi.ge",
+  "mapsUrl": "https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA",
   "workingHours": {
     "timezone": "Asia/Tbilisi",
     "days": [1, 2, 3, 4, 5],
@@ -47,6 +48,17 @@
     "liftsCount": 3,
     "warrantyMonths": 6,
     "cashbackMaxPercent": 7
+  },
+  "portal": {
+    "enabled": true,
+    "path": "/portal",
+    "publicUrl": "https://sto-batumi.ge/portal"
+  },
+  "booking": {
+    "slotStepMinutes": 60,
+    "defaultDurationMinutes": 60,
+    "minLeadMinutes": 60,
+    "quickServiceIds": ["complex_diagnostics", "chassis_diagnostics", "computer_diagnostics", "oil_change_engine"]
   }
 }
 ```

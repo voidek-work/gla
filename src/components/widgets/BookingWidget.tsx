@@ -57,12 +57,18 @@ interface Props {
     addCalendarBtn: string;
     routeBtn: string;
     closeBtn: string;
+    portalInviteTitle?: string;
+    portalInviteText?: string;
+    portalOpenBtn?: string;
     errRequired: string;
     errNetwork: string;
   };
   priceOptions: PriceOption[];
+  quickChips?: ReadonlyArray<{ id: string; label: string }>;
   brands: string[];
   address: string;
+  mapsUrl?: string;
+  portalHref?: string;
 }
 
 function downloadIcs(dateStr: string, timeStr: string, address: string, title: string) {
@@ -96,7 +102,16 @@ function downloadIcs(dateStr: string, timeStr: string, address: string, title: s
   URL.revokeObjectURL(url);
 }
 
-export default function BookingWidget({ lang, copy, priceOptions, brands, address }: Props) {
+export default function BookingWidget({
+  lang,
+  copy,
+  priceOptions,
+  quickChips,
+  brands,
+  address,
+  mapsUrl,
+  portalHref,
+}: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -299,6 +314,7 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
 
   if (!isOpen) return null;
 
+  const effectiveQuickChips = quickChips && quickChips.length > 0 ? quickChips : copy.quickChips;
   const activeDaySlots = days.find((d) => d.date === selectedDate)?.slots || [];
   const selectedServiceNames = priceOptions
     .filter((p) => serviceIds.includes(p.id))
@@ -352,7 +368,7 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
                 </button>
               )}
               <a
-                href="https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA"
+                href={mapsUrl || 'https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA'}
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn btn-outline-dark btn-sm"
@@ -363,6 +379,24 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
                 {copy.closeBtn}
               </button>
             </div>
+
+            {portalHref && (
+              <div style="margin-top: 16px; padding: 14px; border-radius: 14px; background: #0b0d12; color: #f4f5f7; border: 1px solid rgba(255,255,255,0.12);">
+                <div style="font-weight: 800; font-size: 0.92rem; margin-bottom: 4px;">
+                  {copy.portalInviteTitle || 'Отслеживайте ремонт в Личном кабинете'}
+                </div>
+                <p style="font-size: 0.82rem; color: #a8b0bf; margin: 0 0 10px; line-height: 1.45;">
+                  {copy.portalInviteText || 'Смотрите статус работ, доставку запчастей и фотоотчёт онлайн.'}
+                </p>
+                <a
+                  href={portalHref}
+                  class="btn btn-primary btn-sm"
+                  style="display: inline-flex; text-decoration: none;"
+                >
+                  {copy.portalOpenBtn || 'Открыть Личный кабинет →'}
+                </a>
+              </div>
+            )}
           </div>
         ) : (
           <div>
@@ -387,7 +421,7 @@ export default function BookingWidget({ lang, copy, priceOptions, brands, addres
               <div>
                 <div class="field-label">{copy.serviceSectionLabel}</div>
                 <div style="display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px;">
-                  {copy.quickChips.map((chip) => {
+                  {effectiveQuickChips.map((chip) => {
                     const active = serviceIds.includes(chip.id);
                     return (
                       <button

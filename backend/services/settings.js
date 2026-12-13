@@ -20,6 +20,15 @@ const SETTINGS_SCHEMA = [
     description: 'Базовый адрес API CRM, например https://crm.sto-batumi.ge/api/v1 или http://127.0.0.1:3002/api/v1.',
   },
   {
+    key: 'CRM_PORTAL_ORIGIN',
+    group: 'crm',
+    type: 'string',
+    format: 'url',
+    defaultValue: '',
+    label: 'URL фронтенда ЛК (для прокси /portal)',
+    description: 'Опционально: адрес UI Личного кабинета (по умолчанию в dev http://127.0.0.1:5173, в prod — origin CRM_API_URL).',
+  },
+  {
     key: 'CRM_API_KEY',
     group: 'crm',
     type: 'secret',

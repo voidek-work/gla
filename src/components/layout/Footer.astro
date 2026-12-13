@@ -10,6 +10,8 @@ interface Props {
 const { lang, settings } = Astro.props;
 const t = getDict(lang);
 const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
+const portalEnabled = settings.portal?.enabled !== false;
+const portalHref = (settings.portal?.path || '/portal') + '?lang=' + lang;
 ---
 
 <footer class="site-footer">
@@ -61,10 +63,17 @@ const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
         <ul>
           <li><a href={'tel:' + cleanPhone}>{settings.phone}</a></li>
           <li>
-            <a href="https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA" target="_blank" rel="noopener noreferrer">
+            <a href={settings.mapsUrl || 'https://maps.app.goo.gl/8kb6Kq7EQt6SVVVCA'} target="_blank" rel="noopener noreferrer">
               {settings.address}
             </a>
           </li>
+          {
+            portalEnabled && (
+              <li>
+                <a href={portalHref}>{t.nav.portalFull}</a>
+              </li>
+            )
+          }
           <li>
             <a href={'https://wa.me/' + settings.whatsappNumber} target="_blank" rel="noopener noreferrer">
               WhatsApp

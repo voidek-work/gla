@@ -11,6 +11,8 @@ interface Props {
 const { lang, settings, subPath = '' } = Astro.props;
 const t = getDict(lang);
 const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
+const portalEnabled = settings.portal?.enabled !== false;
+const portalHref = (settings.portal?.path || '/portal') + '?lang=' + lang;
 ---
 
 <header class="site-header">
@@ -47,6 +49,22 @@ const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
         }
       </div>
 
+      {
+        portalEnabled && (
+          <a
+            href={portalHref}
+            class="btn btn-outline-light btn-sm header-portal-btn"
+            data-track="portal_open"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>{t.nav.portal}</span>
+          </a>
+        )
+      }
+
       <button
         type="button"
         class="btn btn-primary btn-sm header-book-btn"
@@ -78,6 +96,13 @@ const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
   <a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a>
   <a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin}</a>
   <a href={getLocalizedPath(lang) + '#contacts'}>{t.nav.contacts}</a>
+  {
+    portalEnabled && (
+      <a href={portalHref} data-track="portal_open">
+        {t.nav.portalFull}
+      </a>
+    )
+  }
   <a href={'tel:' + cleanPhone}>{settings.phone}</a>
   <button type="button" class="btn btn-primary" data-open-booking="mobile-drawer">
     {t.hero.ctaBook}

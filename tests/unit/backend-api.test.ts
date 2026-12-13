@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -11,6 +12,8 @@ import { writeDeployEnv } from '../../scripts/write-deploy-env.mjs';
 const require = createRequire(import.meta.url);
 const crmAdapter = require('../../backend/services/crmAdapter');
 const { createSettingsManager } = require('../../backend/services/settings');
+const { createPortalProxyMiddleware } = require('../../backend/routes/portalProxy');
+const express = require('../../backend/node_modules/express');
 
 const TEST_PORT = 3101;
 const BASE_URL = 'http://localhost:' + TEST_PORT;
@@ -471,5 +474,75 @@ describe('Express backend API (CRM_MOCK=true)', () => {
     const resetJson = await resetRes.json();
     const resetWhItem = resetJson.items.find((i: any) => i.key === 'CRM_WEBHOOK_SECRET');
     expect(resetWhItem.hasOverride).toBe(false);
+  });
+});
+
+describe('portalProxy middleware', () => {
+  it('proxies /portal UI and /api/v1/portal/* POST/GET requests cleanly without consuming request body', async () => {
+    const mockUpstream = http.createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        const bodyStr = Buffer.concat(chunks).toString('utf8');
+        if (req.url?.startsWith('/portal')) {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end('<html><body>GLA Portal Upstream</body></html>');
+          return;
+        }
+        if (req.url === '/api/v1/portal/config') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ enabled: true, source: 'mock-crm' }));
+          return;
+        }
+        if (req.url === '/api/v1/portal/auth/login' && req.method === 'POST') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ echoed: JSON.parse(bodyStr || '{}') }));
+          return;
+        }
+        res.writeHead(404);
+        res.end('Not Found');
+      });
+    });
+
+    await new Promise<void>((resolve) => mockUpstream.listen(0, '127.0.0.1', () => resolve()));
+    const upstreamAddr = mockUpstream.address() as { port: number };
+    const upstreamOrigin = `http://127.0.0.1:${upstreamAddr.port}`;
+
+    const proxyApp = express();
+    proxyApp.use(
+      createPortalProxyMiddleware({
+        apiOrigin: upstreamOrigin,
+        portalOrigin: upstreamOrigin,
+        isDev: false,
+      })
+    );
+    const proxyServer = await new Promise<http.Server>((resolve) => {
+      const s = proxyApp.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const proxyAddr = proxyServer.address() as { port: number };
+    const proxyBase = `http://127.0.0.1:${proxyAddr.port}`;
+
+    try {
+      const htmlRes = await fetch(`${proxyBase}/portal?lang=ka`);
+      expect(htmlRes.status).toBe(200);
+      expect(await htmlRes.text()).toContain('GLA Portal Upstream');
+
+      const cfgRes = await fetch(`${proxyBase}/api/v1/portal/config`);
+      expect(cfgRes.status).toBe(200);
+      expect(await cfgRes.json()).toEqual({ enabled: true, source: 'mock-crm' });
+
+      const loginRes = await fetch(`${proxyBase}/api/v1/portal/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'test@sto-batumi.ge', password: 'secret' }),
+      });
+      expect(loginRes.status).toBe(200);
+      expect(await loginRes.json()).toEqual({
+        echoed: { email: 'test@sto-batumi.ge', password: 'secret' },
+      });
+    } finally {
+      await new Promise<void>((resolve) => proxyServer.close(() => resolve()));
+      await new Promise<void>((resolve) => mockUpstream.close(() => resolve()));
+    }
   });
 });

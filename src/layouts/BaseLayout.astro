@@ -7,6 +7,7 @@ import StickyMobileBar from '../components/layout/StickyMobileBar.astro';
 import BookingWidget from '../components/widgets/BookingWidget';
 import WhatsAppChatWidget from '../components/widgets/WhatsAppChatWidget';
 import { getAlternateUrls, getDict, getLocalizedPath } from '../lib/i18n';
+import { formatPrice } from '../lib/crm-build';
 import { BRANDS_LIST } from '../lib/data';
 import { buildAutoRepairSchema } from '../lib/schema';
 import type { Lang, PriceCatalog, SiteSettings } from '../lib/types';
@@ -38,6 +39,27 @@ const priceOptions = prices.items.map((item) => ({
   priceMax: item.priceMax,
   priceType: item.priceType,
 }));
+const priceById = new Map(prices.items.map((item) => [item.id, item]));
+const configuredQuickIds =
+  Array.isArray(settings.booking?.quickServiceIds) && settings.booking.quickServiceIds.length > 0
+    ? settings.booking.quickServiceIds
+    : null;
+const dynamicQuickChips = configuredQuickIds
+  ? [
+      ...configuredQuickIds
+        .map((id) => priceById.get(id))
+        .filter((item): item is NonNullable<typeof item> => Boolean(item))
+        .map((item) => ({
+          id: item.id,
+          label:
+            item.id === 'chassis_diagnostics'
+              ? `${item.name[lang]} — 0 ₾*`
+              : `${item.name[lang]} — ${formatPrice(item, lang)}`,
+        })),
+      { id: 'custom', label: bookingCopy.customChipLabel },
+    ]
+  : undefined;
+const portalHref = settings.portal?.enabled !== false ? (settings.portal?.path || '/portal') + '?lang=' + lang : '';
 const brandNames = BRANDS_LIST.map((b) => b.name);
 ---
 
@@ -180,8 +202,11 @@ const brandNames = BRANDS_LIST.map((b) => b.name);
       lang={lang}
       copy={bookingCopy}
       priceOptions={priceOptions}
+      quickChips={dynamicQuickChips}
       brands={brandNames}
       address={settings.address}
+      mapsUrl={settings.mapsUrl}
+      portalHref={portalHref}
     />
 
     <WhatsAppChatWidget

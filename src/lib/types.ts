@@ -20,6 +20,7 @@ export interface SiteSettings {
   whatsappNumber: string;
   address: string;
   partsSiteUrl: string;
+  mapsUrl?: string;
   workingHours: {
     timezone: string;
     days: number[];
@@ -32,6 +33,17 @@ export interface SiteSettings {
     liftsCount: number;
     warrantyMonths: number;
     cashbackMaxPercent: number;
+  };
+  portal?: {
+    enabled: boolean;
+    path?: string;
+    publicUrl?: string;
+  };
+  booking?: {
+    slotStepMinutes?: number;
+    defaultDurationMinutes?: number;
+    minLeadMinutes?: number;
+    quickServiceIds?: string[];
   };
 }
 
