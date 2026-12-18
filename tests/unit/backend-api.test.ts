@@ -331,6 +331,50 @@ describe('Express backend API (CRM_MOCK=true)', () => {
     expect(hist.messages.some((m: any) => m.sender === 'manager' && m.text.includes('нормализованному номеру'))).toBe(true);
   });
 
+  it('pushes CRM "typing" events to the chat SSE stream without storing them', async () => {
+    const sessionToken = 'vitest_typing_' + Date.now();
+    await fetch(BASE_URL + '/api/chat/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionToken, lang: 'ru' }),
+    });
+
+    const received: any[] = await new Promise((resolve, reject) => {
+      const events: any[] = [];
+      const req = http.get(BASE_URL + '/api/chat/stream?sessionToken=' + encodeURIComponent(sessionToken), (res) => {
+        res.setEncoding('utf8');
+        let buf = '';
+        res.on('data', (chunk: string) => {
+          buf += chunk;
+          const parts = buf.split('\n\n');
+          buf = parts.pop() || '';
+          for (const p of parts) {
+            const line = p.split('\n').find((l) => l.startsWith('data: '));
+            if (line) events.push(JSON.parse(line.slice(6)));
+          }
+          if (events.length >= 1) {
+            req.destroy();
+            resolve(events);
+          }
+        });
+      });
+      req.on('error', (err: any) => (err?.code === 'ECONNRESET' ? null : reject(err)));
+      setTimeout(async () => {
+        const r = await fetch(BASE_URL + '/api/webhooks/crm/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'typing', sessionId: sessionToken, isTyping: true, managerName: 'Виталий', ttlSec: 8 }),
+        });
+        expect(r.status).toBe(200);
+      }, 300);
+      setTimeout(() => reject(new Error('no SSE typing event')), 5000);
+    });
+
+    expect(received[0]).toMatchObject({ type: 'typing', isTyping: true, managerName: 'Виталий', ttlSec: 8 });
+    const hist = await (await fetch(BASE_URL + '/api/chat/history?sessionToken=' + encodeURIComponent(sessionToken))).json();
+    expect(hist.messages.length).toBe(0);
+  });
+
   it('returns mock promotions when DB is unavailable in CRM_MOCK mode', async () => {
     const res = await fetch(BASE_URL + '/api/promotions');
     expect(res.status).toBe(200);

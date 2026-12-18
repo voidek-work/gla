@@ -29,6 +29,32 @@ function createWebhooksRouter(storage) {
       attachments = [],
       crmMessageId,
     } = req.body || {};
+
+    // "Печатает…" indicator from CRM (manager typing or AI-bot preparing a reply) — not stored, only pushed via SSE
+    if (req.body && req.body.type === 'typing') {
+      try {
+        const session = await storage.findSessionByTokenOrPhone({
+          sessionToken: sessionId ? String(sessionId) : null,
+          phone: phone ? String(phone).trim() : null,
+          crmConversationId: crmConversationId ? String(crmConversationId) : null,
+        });
+        if (!session) {
+          return res.status(404).json({ error: 'Chat session not found' });
+        }
+        const ttlSec = Math.max(3, Math.min(60, Number(req.body.ttlSec) || 8));
+        const delivered = sseHub.pushMessage(session.session_token, {
+          type: 'typing',
+          isTyping: req.body.isTyping !== false,
+          managerName: managerName ? String(managerName) : null,
+          ttlSec,
+        });
+        return res.json({ ok: true, delivered });
+      } catch (err) {
+        console.error('[webhooks/crm/chat] typing error:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+      }
+    }
+
     if (!text) {
       return res.status(400).json({ error: 'text is required' });
     }

@@ -82,6 +82,8 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
   const [pendingImageUrl, setPendingImageUrl] = useState('');
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [typing, setTyping] = useState<{ name: string | null } | null>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sessionTokenRef = useRef<string>('');
   const listEndRef = useRef<HTMLDivElement | null>(null);
@@ -169,8 +171,24 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
     const es = new EventSource(apiBase + '/api/chat/stream?sessionToken=' + encodeURIComponent(token));
     es.onmessage = (event) => {
       try {
-        const msg = JSON.parse(event.data) as ChatMessage;
+        const data = JSON.parse(event.data);
+        if (data && data.type === 'typing') {
+          if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+          if (data.isTyping === false) {
+            setTyping(null);
+            return;
+          }
+          setTyping({ name: data.managerName || null });
+          const ttlMs = Math.max(3, Math.min(60, Number(data.ttlSec) || 8)) * 1000;
+          typingTimerRef.current = setTimeout(() => setTyping(null), ttlMs);
+          return;
+        }
+        const msg = data as ChatMessage;
         if (msg && msg.id && msg.text) {
+          if (msg.sender === 'manager') {
+            if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+            setTyping(null);
+          }
           setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
         }
       } catch (_) {}
@@ -180,12 +198,14 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
     return () => {
       es.close();
       eventSourceRef.current = null;
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      setTyping(null);
     };
   }, [isOpen]);
 
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isOpen]);
+  }, [messages, isOpen, typing]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -458,6 +478,21 @@ export default function WhatsAppChatWidget({ lang, whatsappNumber, workingHours,
             ))}
           </div>
         ))}
+        {typing && (
+          <div class="chat-msg manager chat-typing" data-chat-typing aria-live="polite">
+            <div style="font-size: 0.7rem; font-weight: 700; opacity: 0.65; margin-bottom: 3px;">
+              {typing.name || copy.managerDefault}
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span>{lang === 'ka' ? 'წერს' : lang === 'en' ? 'is typing' : 'печатает'}</span>
+              <span class="chat-typing-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+          </div>
+        )}
         <div ref={listEndRef} />
       </div>
 
