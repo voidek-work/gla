@@ -1,5 +1,46 @@
 import type { Lang, PriceItem, SiteSettings } from './types';
 
+const AUTO_REPAIR_ID = 'https://sto-batumi.ge/#autorepair';
+
+const AUTO_REPAIR_ADDRESS = {
+  '@type': 'PostalAddress',
+  streetAddress: '112 Nevrestan Shashikashvili',
+  addressLocality: 'Batumi',
+  addressRegion: 'Adjara',
+  addressCountry: 'GE',
+};
+
+function buildPriceSpecification(item: PriceItem): Record<string, unknown> {
+  if (item.priceType === 'fixed') {
+    return {
+      '@type': 'PriceSpecification',
+      priceCurrency: 'GEL',
+      price: String(item.priceMin),
+    };
+  }
+  if (item.priceType === 'per_hour') {
+    return {
+      '@type': 'UnitPriceSpecification',
+      priceCurrency: 'GEL',
+      price: String(item.priceMin),
+      unitCode: 'HUR',
+    };
+  }
+  if (item.priceType === 'range' && item.priceMax > item.priceMin) {
+    return {
+      '@type': 'PriceSpecification',
+      priceCurrency: 'GEL',
+      minPrice: String(item.priceMin),
+      maxPrice: String(item.priceMax),
+    };
+  }
+  return {
+    '@type': 'PriceSpecification',
+    priceCurrency: 'GEL',
+    minPrice: String(item.priceMin),
+  };
+}
+
 export function buildAutoRepairSchema(settings: SiteSettings, lang: Lang): Record<string, unknown> {
   const descriptions: Record<Lang, string> = {
     ru: 'Мультибрендовый автосервис Georgia Like Auto в Батуми: диагностика, ходовая, двигатель, тормоза, электрика, подбор запчастей по VIN, гарантия до 6 месяцев.',
@@ -10,6 +51,7 @@ export function buildAutoRepairSchema(settings: SiteSettings, lang: Lang): Recor
   return {
     '@context': 'https://schema.org',
     '@type': 'AutoRepair',
+    '@id': AUTO_REPAIR_ID,
     name: 'Georgia Like Auto',
     url: 'https://sto-batumi.ge/' + lang + '/',
     image: 'https://sto-batumi.ge/img/logo.png',
@@ -17,13 +59,7 @@ export function buildAutoRepairSchema(settings: SiteSettings, lang: Lang): Recor
     description: descriptions[lang],
     priceRange: '₾₾',
     currenciesAccepted: 'GEL',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '112 Nevrestan Shashikashvili',
-      addressLocality: 'Batumi',
-      addressRegion: 'Adjara',
-      addressCountry: 'GE',
-    },
+    address: AUTO_REPAIR_ADDRESS,
     geo: {
       '@type': 'GeoCoordinates',
       latitude: 41.6256318,
@@ -47,6 +83,8 @@ export function buildAutoRepairSchema(settings: SiteSettings, lang: Lang): Recor
         settings.reputation && settings.reputation.combinedReviews > 0
           ? String(settings.reputation.combinedReviews)
           : '120',
+      bestRating: '5',
+      worstRating: '1',
     },
     sameAs: [
       'https://www.instagram.com/sto_batumi/',
@@ -75,15 +113,16 @@ export function buildServiceSchema({
   url,
   prices,
   settings,
+  lang = 'ru',
 }: {
   name: string;
   description: string;
   url: string;
   prices: PriceItem[];
   settings: SiteSettings;
+  lang?: Lang;
 }): Record<string, unknown> {
-  const validPrices = prices.filter((p) => p.priceMin > 0);
-  const lowPrice = validPrices.length > 0 ? Math.min(...validPrices.map((p) => p.priceMin)) : undefined;
+  const validPrices = prices.filter((p) => p.priceMin > 0 && p.priceType !== 'negotiable');
 
   return {
     '@context': 'https://schema.org',
@@ -98,17 +137,25 @@ export function buildServiceSchema({
     },
     provider: {
       '@type': 'AutoRepair',
+      '@id': AUTO_REPAIR_ID,
       name: 'Georgia Like Auto',
+      url: 'https://sto-batumi.ge/' + lang + '/',
       telephone: settings.phone,
-      address: settings.address,
+      address: AUTO_REPAIR_ADDRESS,
     },
-    ...(lowPrice
+    ...(validPrices.length > 0
       ? {
-          offers: {
-            '@type': 'Offer',
-            priceCurrency: 'GEL',
-            price: String(lowPrice),
-            availability: 'https://schema.org/InStock',
+          hasOfferCatalog: {
+            '@type': 'OfferCatalog',
+            name,
+            itemListElement: validPrices.map((item) => ({
+              '@type': 'Offer',
+              itemOffered: {
+                '@type': 'Service',
+                name: item.name[lang],
+              },
+              priceSpecification: buildPriceSpecification(item),
+            })),
           },
         }
       : {}),
