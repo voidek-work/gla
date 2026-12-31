@@ -53,6 +53,55 @@ const backendRequire = createRequire(path.join(backendDir, 'index.js'));
 const { Pool } = backendRequire('pg');
 const { createSettingsManager } = backendRequire('./services/settings');
 
+const REQUIRED_BUILD_FILES = [
+  'index.html',
+  '404.html',
+  'ru/index.html',
+  'ka/index.html',
+  'en/index.html',
+  'sitemap-index.xml',
+];
+
+export function swapDistAtomically(
+  baseDir,
+  nextDirName = 'dist_next',
+  liveDirName = 'dist',
+  prevDirName = 'dist_prev'
+) {
+  const nextDir = path.join(baseDir, nextDirName);
+  const liveDir = path.join(baseDir, liveDirName);
+  const prevDir = path.join(baseDir, prevDirName);
+
+  const missing = REQUIRED_BUILD_FILES.filter(
+    (relPath) => !fs.existsSync(path.join(nextDir, relPath))
+  );
+  if (missing.length > 0) {
+    fs.rmSync(nextDir, { recursive: true, force: true });
+    throw new Error(
+      'Build output is incomplete (missing: ' + missing.join(', ') + '). Previous ' + liveDirName + '/ preserved.'
+    );
+  }
+
+  fs.rmSync(prevDir, { recursive: true, force: true });
+
+  let movedLive = false;
+  if (fs.existsSync(liveDir)) {
+    fs.renameSync(liveDir, prevDir);
+    movedLive = true;
+  }
+
+  try {
+    fs.renameSync(nextDir, liveDir);
+  } catch (err) {
+    if (movedLive && fs.existsSync(prevDir) && !fs.existsSync(liveDir)) {
+      fs.renameSync(prevDir, liveDir);
+    }
+    throw err;
+  }
+
+  fs.rmSync(prevDir, { recursive: true, force: true });
+}
+
 async function main() {
   let pool = null;
   if (process.env.DB_HOST && process.env.DB_USER && process.env.DB_DATABASE) {
@@ -105,8 +154,12 @@ async function main() {
     process.exit(1);
   }
 
+  const nextDirName = 'dist_next';
+  const nextDir = path.join(rootDir, nextDirName);
+  fs.rmSync(nextDir, { recursive: true, force: true });
+
   const exitCode = await new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [astroBin, 'build'], {
+    const child = spawn(process.execPath, [astroBin, 'build', '--outDir', nextDirName], {
       cwd: rootDir,
       env: {
         ...process.env,
@@ -120,10 +173,26 @@ async function main() {
     child.on('exit', (code) => resolve(code == null ? 1 : code));
   });
 
-  process.exit(exitCode);
+  if (exitCode !== 0) {
+    fs.rmSync(nextDir, { recursive: true, force: true });
+    console.error(
+      '[build-with-settings] Build failed (exit ' +
+        exitCode +
+        '); previous dist/ was preserved untouched.'
+    );
+    process.exit(exitCode);
+  }
+
+  swapDistAtomically(rootDir, nextDirName, 'dist', 'dist_prev');
+  console.log('[build-with-settings] Atomic swap dist_next -> dist completed cleanly.');
+  process.exit(0);
 }
 
-main().catch((err) => {
-  console.error('[build-with-settings] Fatal error:', err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error('[build-with-settings] Fatal error:', err);
+    process.exit(1);
+  });
+}

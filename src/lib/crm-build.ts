@@ -84,6 +84,7 @@ const MOCK_VACANCIES: SiteVacanciesPayload = {
 };
 
 let cachedBuildData: { settings: SiteSettings; prices: PriceCatalog } | null = null;
+let cachedBuildPromise: Promise<{ settings: SiteSettings; prices: PriceCatalog }> | null = null;
 
 const MOCK_SETTINGS: SiteSettings = {
   hourlyRateGel: 50,
@@ -1091,25 +1092,58 @@ const MOCK_PRICE_ITEMS: PriceItem[] = [
 ];
 
 async function fetchJsonStrict<T>(url: string, apiKey: string): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
-  try {
-    const res = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: 'Bearer ' + apiKey,
-        Accept: 'application/json',
-      },
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      throw new Error('CRM build fetch failed (' + res.status + ' ' + res.statusText + ') for ' + url);
+  const timeoutMs = Number(readEnv('CRM_FETCH_TIMEOUT_MS')) || 20000;
+  const maxAttempts = Number(readEnv('CRM_FETCH_MAX_ATTEMPTS')) || 3;
+  const baseDelayMs = Number(readEnv('CRM_FETCH_RETRY_DELAY_MS')) || 1500;
+
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let shouldRetry = false;
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          Authorization: 'Bearer ' + apiKey,
+          Accept: 'application/json',
+        },
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        shouldRetry = res.status >= 500 || res.status === 429;
+        throw new Error('CRM build fetch failed (' + res.status + ' ' + res.statusText + ') for ' + url);
+      }
+      return (await res.json()) as T;
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isHttpError = msg.startsWith('CRM build fetch failed (');
+      const retryable = isHttpError ? shouldRetry : true;
+      if (!retryable || attempt >= maxAttempts) {
+        throw err;
+      }
+      const delay = baseDelayMs * attempt;
+      console.warn(
+        '[crm-build] Attempt ' +
+          attempt +
+          '/' +
+          maxAttempts +
+          ' failed for ' +
+          url +
+          ': ' +
+          msg +
+          '. Retrying in ' +
+          delay +
+          'ms...'
+      );
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    } finally {
+      clearTimeout(timer);
     }
-    return (await res.json()) as T;
-  } finally {
-    clearTimeout(timer);
   }
+  throw lastError;
 }
 
 function validateSettings(data: unknown): asserts data is SiteSettings {
@@ -1149,43 +1183,54 @@ export async function getBuildData(): Promise<{ settings: SiteSettings; prices: 
   if (cachedBuildData) {
     return cachedBuildData;
   }
+  if (cachedBuildPromise) {
+    return cachedBuildPromise;
+  }
 
-  const useMock = readEnv('CRM_MOCK') === 'true';
+  cachedBuildPromise = (async () => {
+    const useMock = readEnv('CRM_MOCK') === 'true';
 
-  if (useMock) {
-    cachedBuildData = {
-      settings: MOCK_SETTINGS,
-      prices: {
-        updatedAt: new Date().toISOString(),
-        currency: 'GEL',
-        items: MOCK_PRICE_ITEMS,
-      },
-    };
+    if (useMock) {
+      cachedBuildData = {
+        settings: MOCK_SETTINGS,
+        prices: {
+          updatedAt: new Date().toISOString(),
+          currency: 'GEL',
+          items: MOCK_PRICE_ITEMS,
+        },
+      };
+      return cachedBuildData;
+    }
+
+    const rawApiUrl = readEnv('CRM_API_URL');
+    const crmApiUrl = rawApiUrl ? rawApiUrl.replace(/\/+$/, '') : '';
+    const crmApiKey = readEnv('CRM_API_KEY') || '';
+
+    if (!crmApiUrl) {
+      throw new Error(
+        'PRODUCTION BUILD ABORTED: CRM_API_URL is not set and CRM_MOCK is not "true". ' +
+          'Production builds must fetch live settings and prices from CRM so stale prices are never shipped. ' +
+          'For local mock builds, run "npm run build:mock".'
+      );
+    }
+
+    const [settings, prices] = await Promise.all([
+      fetchJsonStrict<SiteSettings>(crmApiUrl + '/site/settings', crmApiKey),
+      fetchJsonStrict<PriceCatalog>(crmApiUrl + '/site/prices', crmApiKey),
+    ]);
+
+    validateSettings(settings);
+    validatePrices(prices);
+
+    cachedBuildData = { settings, prices };
     return cachedBuildData;
+  })();
+
+  try {
+    return await cachedBuildPromise;
+  } finally {
+    cachedBuildPromise = null;
   }
-
-  const rawApiUrl = readEnv('CRM_API_URL');
-  const crmApiUrl = rawApiUrl ? rawApiUrl.replace(/\/+$/, '') : '';
-  const crmApiKey = readEnv('CRM_API_KEY') || '';
-
-  if (!crmApiUrl) {
-    throw new Error(
-      'PRODUCTION BUILD ABORTED: CRM_API_URL is not set and CRM_MOCK is not "true". ' +
-        'Production builds must fetch live settings and prices from CRM so stale prices are never shipped. ' +
-        'For local mock builds, run "npm run build:mock".'
-    );
-  }
-
-  const [settings, prices] = await Promise.all([
-    fetchJsonStrict<SiteSettings>(crmApiUrl + '/site/settings', crmApiKey),
-    fetchJsonStrict<PriceCatalog>(crmApiUrl + '/site/prices', crmApiKey),
-  ]);
-
-  validateSettings(settings);
-  validatePrices(prices);
-
-  cachedBuildData = { settings, prices };
-  return cachedBuildData;
 }
 
 export function formatPrice(item: PriceItem, lang: Lang): string {

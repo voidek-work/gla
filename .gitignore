@@ -2,6 +2,8 @@
 /.parcel-cache/
 /.astro/
 /dist/
+/dist_next/
+/dist_prev/
 /temp/
 /i18n/
 /.gemini/
