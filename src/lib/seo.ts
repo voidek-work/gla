@@ -78,3 +78,29 @@ export function buildPriceAwareDescription(
   const separator = /[.!?]$/.test(trimmed) ? ' ' : '. ';
   return `${trimmed}${separator}${snippet}`;
 }
+
+const BRAND_TITLE_REPLACEMENTS: Record<Lang, [string, string]> = {
+  ru: [' — цены, диагностика, запчасти | Georgia Like Auto', ' — диагностика 0 ₾* | Georgia Like Auto'],
+  ka: [' — ფასები | Georgia Like Auto', ' — დიაგნოსტიკა 0 ₾* | Georgia Like Auto'],
+  en: ['Repair & Maintenance in Batumi — Prices & Diagnostics | Georgia Like Auto', 'Repair in Batumi — 0 ₾* Check | Georgia Like Auto'],
+};
+
+const BRAND_DESC_SUFFIX: Record<Lang, string> = {
+  ru: 'Диагностика ходовой 0 ₾* при ремонте.',
+  ka: 'სავალი ნაწილის შემოწმება 0 ₾* რემონტისას.',
+  en: 'Chassis check 0 ₾* with repair.',
+};
+
+export function buildBrandSeoTitle(baseTitle: string, lang: Lang): string {
+  if (PRICE_PATTERN.test(baseTitle)) return baseTitle;
+  const [from, to] = BRAND_TITLE_REPLACEMENTS[lang];
+  if (baseTitle.includes(from)) return baseTitle.replace(from, to);
+  return baseTitle;
+}
+
+export function buildBrandSeoDescription(baseDesc: string, lang: Lang): string {
+  if (PRICE_PATTERN.test(baseDesc)) return baseDesc;
+  const trimmed = baseDesc.trim();
+  const separator = /[.!?]$/.test(trimmed) ? ' ' : '. ';
+  return `${trimmed}${separator}${BRAND_DESC_SUFFIX[lang]}`;
+}

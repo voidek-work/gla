@@ -8,6 +8,8 @@ import {
   buildWebSiteSchema,
 } from '../../src/lib/schema';
 import {
+  buildBrandSeoDescription,
+  buildBrandSeoTitle,
   buildPriceAwareDescription,
   buildPriceAwareTitle,
   resolveOrderedPrices,
@@ -40,6 +42,9 @@ describe('i18n dictionaries and URL helpers', () => {
       expect(dict.footer.heaterCoreLink).toBeTruthy();
       if (lang !== 'ru') {
         expect(JSON.stringify(dict.footer)).not.toMatch(/[А-Яа-яЁё]/);
+      }
+      if (lang === 'ka') {
+        expect(JSON.stringify(dict.seo)).not.toMatch(/[А-Яа-яЁё]/);
       }
     }
   });
@@ -477,5 +482,34 @@ describe('SEO price ordering and snippet helpers', () => {
     expect(
       buildPriceAwareDescription('Договорная оценка на месте.', negotiable, 'ru')
     ).toBe('Договорная оценка на месте.');
+  });
+
+  it('optimizes brand page titles and descriptions with 0 ₾* diagnostic hook', () => {
+    expect(
+      buildBrandSeoTitle('Ремонт BMW в Батуми — цены, диагностика, запчасти | Georgia Like Auto', 'ru')
+    ).toBe('Ремонт BMW в Батуми — диагностика 0 ₾* | Georgia Like Auto');
+
+    expect(
+      buildBrandSeoTitle('BMW შეკეთება და დიაგნოსტიკა ბათუმში — ფასები | Georgia Like Auto', 'ka')
+    ).toBe('BMW შეკეთება და დიაგნოსტიკა ბათუმში — დიაგნოსტიკა 0 ₾* | Georgia Like Auto');
+
+    expect(
+      buildBrandSeoTitle(
+        'BMW Repair & Maintenance in Batumi — Prices & Diagnostics | Georgia Like Auto',
+        'en'
+      )
+    ).toBe('BMW Repair in Batumi — 0 ₾* Check | Georgia Like Auto');
+
+    expect(buildBrandSeoTitle('Ремонт BMW — от 30 ₾ | Georgia Like Auto', 'ru')).toBe(
+      'Ремонт BMW — от 30 ₾ | Georgia Like Auto'
+    );
+
+    expect(
+      buildBrandSeoDescription('BMW პროფესიონალური სერვისი ბათუმში.', 'ka')
+    ).toBe('BMW პროფესიონალური სერვისი ბათუმში. სავალი ნაწილის შემოწმება 0 ₾* რემონტისას.');
+
+    expect(
+      buildBrandSeoDescription('Диагностика ходовой 0 ₾ при ремонте.', 'ru')
+    ).toBe('Диагностика ходовой 0 ₾ при ремонте.');
   });
 });
