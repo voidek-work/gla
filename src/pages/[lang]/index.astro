@@ -16,6 +16,7 @@ import ContactsMap from '../../components/sections/ContactsMap.astro';
 import { getBuildData } from '../../lib/crm-build';
 import { SYMPTOMS } from '../../lib/data';
 import { getDict, isSupportedLang, SUPPORTED_LANGS } from '../../lib/i18n';
+import { buildWebSiteSchema } from '../../lib/schema';
 import type { Lang } from '../../lib/types';
 
 export function getStaticPaths() {
@@ -35,6 +36,7 @@ const { settings, prices } = await getBuildData();
   subPath=""
   settings={settings}
   prices={prices}
+  extraSchema={[buildWebSiteSchema(lang)]}
 >
   <HeroVideo lang={lang} settings={settings} />
 

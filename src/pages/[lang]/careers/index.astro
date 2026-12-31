@@ -4,7 +4,7 @@ import CareersPageContent from '../../../components/sections/CareersPageContent'
 import ContactsMap from '../../../components/sections/ContactsMap.astro';
 import { getBuildData } from '../../../lib/crm-build';
 import { getDict, getLocalizedPath, isSupportedLang, SUPPORTED_LANGS } from '../../../lib/i18n';
-import { buildBreadcrumbSchema } from '../../../lib/schema';
+import { buildBreadcrumbSchema, buildJobPostingSchema } from '../../../lib/schema';
 import type { Lang, SiteVacanciesPayload } from '../../../lib/types';
 
 export function getStaticPaths() {
@@ -23,35 +23,16 @@ const initialVacancies: SiteVacanciesPayload = settings.vacancies || {
   items: [],
 };
 
+const pageUrl = 'https://sto-batumi.ge' + getLocalizedPath(lang, 'careers');
+
 const breadcrumbs = buildBreadcrumbSchema([
   { name: 'Georgia Like Auto', url: 'https://sto-batumi.ge' + getLocalizedPath(lang) },
-  { name: t.nav.careers, url: 'https://sto-batumi.ge' + getLocalizedPath(lang, 'careers') },
+  { name: t.nav.careers, url: pageUrl },
 ]);
 
 const jobSchemas =
   initialVacancies.enabled !== false
-    ? initialVacancies.items.map((vac) => ({
-        '@context': 'https://schema.org',
-        '@type': 'JobPosting',
-        title: vac.title,
-        description: vac.summary || vac.title,
-        employmentType: 'FULL_TIME',
-        hiringOrganization: {
-          '@type': 'Organization',
-          name: 'Georgia Like Auto',
-          sameAs: 'https://sto-batumi.ge',
-        },
-        jobLocation: {
-          '@type': 'Place',
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: settings.address,
-            addressLocality: 'Batumi',
-            addressRegion: 'Adjara',
-            addressCountry: 'GE',
-          },
-        },
-      }))
+    ? initialVacancies.items.map((vac) => buildJobPostingSchema(vac, settings, pageUrl))
     : [];
 ---
 

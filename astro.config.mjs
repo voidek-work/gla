@@ -112,6 +112,10 @@ export default defineConfig({
   integrations: [
     preact(),
     sitemap({
+      filter: (page) => {
+        const pathname = new URL(page).pathname;
+        return pathname !== '/' && pathname !== '/404/' && pathname !== '/404.html';
+      },
       i18n: {
         defaultLocale: 'ru',
         locales: {

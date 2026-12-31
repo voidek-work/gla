@@ -6,6 +6,7 @@ import FaqSection from '../../../components/sections/FaqSection.astro';
 import { formatPrice, getBuildData } from '../../../lib/crm-build';
 import { getDict, getLocalizedPath, isSupportedLang } from '../../../lib/i18n';
 import { buildBreadcrumbSchema, buildFaqSchema, buildServiceSchema } from '../../../lib/schema';
+import { buildPriceAwareDescription, buildPriceAwareTitle, resolveOrderedPrices } from '../../../lib/seo';
 import type { Lang } from '../../../lib/types';
 
 export async function getStaticPaths() {
@@ -22,8 +23,10 @@ const t = getDict(lang);
 const { settings, prices } = await getBuildData();
 const { Content } = await render(entry);
 
-const comboPrices = prices.items.filter((p) => entry.data.crmPriceIds.includes(p.id));
+const comboPrices = resolveOrderedPrices(prices.items, entry.data.crmPriceIds);
 const primaryPrice = comboPrices[0];
+const pageTitle = buildPriceAwareTitle(entry.data.title, primaryPrice, lang);
+const pageDescription = buildPriceAwareDescription(entry.data.description, primaryPrice, lang);
 
 const subPath = 'repair/' + entry.data.slugKey;
 const pageUrl = 'https://sto-batumi.ge' + getLocalizedPath(lang, subPath);
@@ -43,7 +46,7 @@ const extraSchema = [
   ]),
   buildServiceSchema({
     name: entry.data.h1,
-    description: entry.data.description,
+    description: pageDescription,
     url: pageUrl,
     prices: comboPrices,
     settings,
@@ -55,8 +58,8 @@ const extraSchema = [
 
 <BaseLayout
   lang={lang}
-  title={entry.data.title}
-  description={entry.data.description}
+  title={pageTitle}
+  description={pageDescription}
   subPath={subPath}
   settings={settings}
   prices={prices}

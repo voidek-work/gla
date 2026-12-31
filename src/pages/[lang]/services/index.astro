@@ -6,6 +6,7 @@ import { formatPrice, getBuildData } from '../../../lib/crm-build';
 import { SERVICE_CLUSTERS } from '../../../lib/data';
 import { getDict, getLocalizedPath, isSupportedLang, SUPPORTED_LANGS } from '../../../lib/i18n';
 import { buildBreadcrumbSchema } from '../../../lib/schema';
+import { resolveOrderedPrices } from '../../../lib/seo';
 import type { Lang } from '../../../lib/types';
 
 export function getStaticPaths() {
@@ -70,7 +71,7 @@ const breadcrumbs = buildBreadcrumbSchema([
 
               <div class="grid-3">
                 {nodes.map((node) => {
-                  const firstPrice = prices.items.find((p) => node.data.crmPriceIds.includes(p.id));
+                  const firstPrice = resolveOrderedPrices(prices.items, node.data.crmPriceIds)[0];
                   return (
                     <a
                       href={getLocalizedPath(lang, 'services/' + node.data.slugKey)}

@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { getAlternateUrls, getDict, getLocalizedPath, SUPPORTED_LANGS } from '../../src/lib/i18n';
-import { buildAutoRepairSchema, buildBreadcrumbSchema, buildServiceSchema } from '../../src/lib/schema';
+import {
+  buildAutoRepairSchema,
+  buildBreadcrumbSchema,
+  buildJobPostingSchema,
+  buildServiceSchema,
+  buildWebSiteSchema,
+} from '../../src/lib/schema';
+import {
+  buildPriceAwareDescription,
+  buildPriceAwareTitle,
+  resolveOrderedPrices,
+} from '../../src/lib/seo';
 import { getBuildData } from '../../src/lib/crm-build';
-import type { PriceItem } from '../../src/lib/types';
+import type { PriceItem, SiteVacancy } from '../../src/lib/types';
 
 describe('i18n dictionaries and URL helpers', () => {
   it('loads ru, ka, en dictionaries without mojibake', () => {
@@ -46,10 +57,58 @@ describe('JSON-LD schema builders', () => {
     expect(autoRepair['@id']).toBe('https://sto-batumi.ge/#autorepair');
     expect(autoRepair.url).toBe('https://sto-batumi.ge/ru/');
     expect(autoRepair.telephone).toBe(settings.phone);
+    expect(autoRepair.logo).toBe('https://sto-batumi.ge/img/logo.png');
+    expect(autoRepair.hasMap).toBe(settings.mapsUrl);
+    expect(autoRepair.image).toEqual([
+      'https://sto-batumi.ge/img/posters/service-exterior.jpg',
+      'https://sto-batumi.ge/img/posters/diagnostics-poster.jpg',
+      'https://sto-batumi.ge/img/logo.png',
+    ]);
+    expect(autoRepair.areaServed).toEqual([
+      { '@type': 'City', name: 'Batumi' },
+      { '@type': 'AdministrativeArea', name: 'Adjara' },
+    ]);
+    expect(autoRepair.knowsLanguage).toEqual(['ru', 'ka', 'en']);
+    expect(autoRepair.paymentAccepted).toBe('Cash, Credit Card, Bank Transfer');
     expect(autoRepair.aggregateRating).toMatchObject({
       '@type': 'AggregateRating',
       bestRating: '5',
       worstRating: '1',
+    });
+    expect(autoRepair.sameAs).toContain(settings.mapsUrl);
+
+    const customSettings = {
+      ...settings,
+      workingHours: { ...settings.workingHours, days: [1, 2, 3, 4, 5, 6] },
+      reputation: {
+        ...(settings.reputation || {
+          combinedRating: 4.8,
+          combinedReviews: 150,
+          reviews: [],
+          google: { rating: 4.7, totalReviews: 100, reviewUrl: 'https://maps.google.com/?cid=123' },
+          yandex: { rating: 5.0, totalReviews: 50, reviewUrl: 'https://yandex.ru/maps/org/test/1/' },
+        }),
+        google: { rating: 4.7, totalReviews: 100, reviewUrl: 'https://maps.google.com/?cid=123' },
+        yandex: { rating: 5.0, totalReviews: 50, reviewUrl: 'https://yandex.ru/maps/org/test/1/' },
+      },
+    };
+    const customAutoRepair = buildAutoRepairSchema(customSettings, 'en');
+    expect(
+      (customAutoRepair.openingHoursSpecification as Array<{ dayOfWeek: string[] }>)[0].dayOfWeek
+    ).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+    expect(customAutoRepair.sameAs).toContain('https://maps.google.com/?cid=123');
+    expect(customAutoRepair.sameAs).toContain('https://yandex.ru/maps/org/test/1/');
+
+    const webSite = buildWebSiteSchema('ka');
+    expect(webSite).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      '@id': 'https://sto-batumi.ge/#website',
+      name: 'Georgia Like Auto',
+      alternateName: 'STO Batumi',
+      url: 'https://sto-batumi.ge/ka/',
+      inLanguage: 'ka',
+      publisher: { '@id': 'https://sto-batumi.ge/#autorepair' },
     });
 
     const breadcrumbs = buildBreadcrumbSchema([
@@ -58,6 +117,68 @@ describe('JSON-LD schema builders', () => {
     ]);
     expect(breadcrumbs['@type']).toBe('BreadcrumbList');
     expect((breadcrumbs.itemListElement as unknown[]).length).toBe(2);
+  });
+
+  it('builds JobPosting schema with required datePosted, validThrough, logo, and optional baseSalary', async () => {
+    process.env.CRM_MOCK = 'true';
+    const { settings } = await getBuildData();
+
+    const salariedVacancy: SiteVacancy = {
+      id: 1,
+      slug: 'parts-manager',
+      title: 'Менеджер по подбору запчастей',
+      department: 'Запчасти',
+      salary: '1300 GEL + 8–10% от маржи',
+      schedule: '10:00 – 19:00',
+      location: 'Батуми',
+      summary: 'Подбор запчастей по VIN.',
+      blocks: [
+        { type: 'heading', text: 'Задачи' },
+        { type: 'list', items: ['Заказы у поставщиков', 'Учёт склада'] },
+      ],
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+
+    const jobWithSalary = buildJobPostingSchema(
+      salariedVacancy,
+      settings,
+      'https://sto-batumi.ge/ru/careers/'
+    );
+    expect(jobWithSalary['@type']).toBe('JobPosting');
+    expect(jobWithSalary.datePosted).toBe('2026-12-01');
+    expect(jobWithSalary.validThrough).toBe('2027-03-01');
+    expect(jobWithSalary.hiringOrganization).toMatchObject({
+      '@type': 'Organization',
+      '@id': 'https://sto-batumi.ge/#autorepair',
+      logo: 'https://sto-batumi.ge/img/logo.png',
+    });
+    expect(jobWithSalary.jobLocation).toMatchObject({
+      '@type': 'Place',
+      address: {
+        '@type': 'PostalAddress',
+        addressCountry: 'GE',
+      },
+    });
+    expect(jobWithSalary.baseSalary).toEqual({
+      '@type': 'MonetaryAmount',
+      currency: 'GEL',
+      value: {
+        '@type': 'QuantitativeValue',
+        minValue: 1300,
+        unitText: 'MONTH',
+      },
+    });
+    expect(String(jobWithSalary.description)).toContain('Подбор запчастей по VIN.');
+    expect(String(jobWithSalary.description)).toContain('- Заказы у поставщиков');
+
+    const textSalaryJob = buildJobPostingSchema(
+      { ...salariedVacancy, salary: 'Прозрачная выработка', updatedAt: 'invalid-date' },
+      settings,
+      'https://sto-batumi.ge/ru/careers/'
+    );
+    expect(textSalaryJob.baseSalary).toBeUndefined();
+    expect(textSalaryJob.datePosted).toBe('2026-01-01');
+    expect(textSalaryJob.validThrough).toBe('2026-04-01');
   });
 
   it('builds Service schema with hasOfferCatalog and PriceSpecification without e-commerce offers', async () => {
@@ -222,5 +343,130 @@ describe('JSON-LD schema builders', () => {
     });
     expect(serviceEmpty.offers).toBeUndefined();
     expect(serviceEmpty.hasOfferCatalog).toBeUndefined();
+  });
+});
+
+describe('SEO price ordering and snippet helpers', () => {
+  const catalog: PriceItem[] = [
+    {
+      id: 'chassis_diagnostics',
+      category: 'diagnostics',
+      name: { ru: 'Диагностика ходовой', ka: 'სავალი ნაწილის დიაგნოსტიკა', en: 'Chassis Diagnostics' },
+      priceMin: 30,
+      priceMax: 30,
+      priceType: 'fixed',
+      durationMinutes: 30,
+      isPopular: true,
+      inCalculator: true,
+    },
+    {
+      id: 'cv_joint',
+      category: 'suspension',
+      name: { ru: 'Замена ШРУСа', ka: 'ყუმბარის შეცვლა', en: 'CV Joint Replacement' },
+      priceMin: 120,
+      priceMax: 150,
+      priceType: 'range',
+      durationMinutes: 90,
+      isPopular: false,
+      inCalculator: false,
+    },
+    {
+      id: 'negotiable_item',
+      category: 'engine',
+      name: { ru: 'Сложный ремонт', ka: 'რთული შეკეთება', en: 'Complex Repair' },
+      priceMin: 100,
+      priceMax: 200,
+      priceType: 'negotiable',
+      durationMinutes: 120,
+      isPopular: false,
+      inCalculator: false,
+    },
+  ];
+
+  it('orders prices by crmPriceIds, deduplicates, and ignores unknown IDs', () => {
+    const ordered = resolveOrderedPrices(catalog, [
+      'cv_joint',
+      'missing_id',
+      'cv_joint',
+      'chassis_diagnostics',
+    ]);
+    expect(ordered.map((p) => p.id)).toEqual(['cv_joint', 'chassis_diagnostics']);
+  });
+
+  it('injects localized prices into titles without duplicating existing prices', () => {
+    const cvJoint = catalog[1];
+    const negotiable = catalog[2];
+
+    expect(
+      buildPriceAwareTitle(
+        'Замена ШРУСа (гранаты) и пыльника в Батуми — цена, сроки, запись | Georgia Like Auto',
+        cvJoint,
+        'ru'
+      )
+    ).toBe('Замена ШРУСа (гранаты) и пыльника в Батуми — 120 – 150 ₾ | Georgia Like Auto');
+
+    expect(
+      buildPriceAwareTitle(
+        'ყუმბარის შეცვლა ბათუმში — ფასი და ჩაწერა | Georgia Like Auto',
+        cvJoint,
+        'ka'
+      )
+    ).toBe('ყუმბარის შეცვლა ბათუმში — 120 – 150 ₾ | Georgia Like Auto');
+
+    expect(
+      buildPriceAwareTitle(
+        'CV Joint Replacement in Batumi — Prices & Booking | Georgia Like Auto',
+        cvJoint,
+        'en'
+      )
+    ).toBe('CV Joint Replacement in Batumi — 120 – 150 ₾ | Georgia Like Auto');
+
+    expect(
+      buildPriceAwareTitle('Ремонт подвески Audi в Батуми | Georgia Like Auto', cvJoint, 'ru')
+    ).toBe('Ремонт подвески Audi в Батуми — 120 – 150 ₾ | Georgia Like Auto');
+
+    expect(buildPriceAwareTitle('Диагностика двигателя BMW в Батуми', cvJoint, 'ru')).toBe(
+      'Диагностика двигателя BMW в Батуми — 120 – 150 ₾ | Georgia Like Auto'
+    );
+
+    expect(
+      buildPriceAwareTitle('Замена ГБЦ от 1200 ₾ | Georgia Like Auto', cvJoint, 'ru')
+    ).toBe('Замена ГБЦ от 1200 ₾ | Georgia Like Auto');
+
+    expect(
+      buildPriceAwareTitle('Сложный ремонт в Батуми | Georgia Like Auto', negotiable, 'ru')
+    ).toBe('Сложный ремонт в Батуми | Georgia Like Auto');
+    expect(buildPriceAwareTitle('Сложный ремонт в Батуми', undefined, 'ru')).toBe(
+      'Сложный ремонт в Батуми'
+    );
+  });
+
+  it('inserts price after the first sentence without breaking decimals or existing prices', () => {
+    const cvJoint = catalog[1];
+    const negotiable = catalog[2];
+
+    expect(
+      buildPriceAwareDescription(
+        'Замена ШРУСа в Батуми. Среднее время: 1.5 часа. Гарантия до 6 мес.',
+        cvJoint,
+        'ru'
+      )
+    ).toBe('Замена ШРУСа в Батуми. Цена: 120 – 150 ₾. Среднее время: 1.5 часа. Гарантия до 6 мес.');
+
+    expect(
+      buildPriceAwareDescription(
+        'Время работы 1.5 часа, без лишней замены деталей',
+        cvJoint,
+        'ru'
+      )
+    ).toBe('Время работы 1.5 часа, без лишней замены деталей. Цена: 120 – 150 ₾.');
+
+    expect(
+      buildPriceAwareDescription('Уже указано 1200 ₾ за работу.', cvJoint, 'ru')
+    ).toBe('Уже указано 1200 ₾ за работу.');
+
+    expect(
+      buildPriceAwareDescription('Договорная оценка на месте.', negotiable, 'ru')
+    ).toBe('Договорная оценка на месте.');
   });
 });

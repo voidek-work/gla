@@ -6,6 +6,7 @@ import FaqSection from '../../../components/sections/FaqSection.astro';
 import { formatPrice, getBuildData } from '../../../lib/crm-build';
 import { getDict, getLocalizedPath, isSupportedLang } from '../../../lib/i18n';
 import { buildBreadcrumbSchema, buildFaqSchema, buildServiceSchema } from '../../../lib/schema';
+import { resolveOrderedPrices } from '../../../lib/seo';
 import type { Lang } from '../../../lib/types';
 
 export async function getStaticPaths() {
@@ -26,7 +27,7 @@ const allServices = await getCollection('services', (s) => s.data.lang === lang)
 const allCombos = await getCollection('combos', (c) => c.data.lang === lang && c.data.brandSlug === entry.data.slugKey);
 const comboByService = new Map(allCombos.map((c) => [c.data.serviceSlug, c]));
 
-const brandPrices = prices.items.filter((p) => entry.data.crmPriceIds.includes(p.id));
+const brandPrices = resolveOrderedPrices(prices.items, entry.data.crmPriceIds);
 const linkedServices = allServices.filter((s) => entry.data.featuredServices.includes(s.data.slugKey));
 const extraCombos = allCombos.filter((c) => !linkedServices.some((s) => s.data.slugKey === c.data.serviceSlug));
 

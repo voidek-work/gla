@@ -21,9 +21,20 @@ interface Props {
   prices: PriceCatalog;
   extraSchema?: Record<string, unknown>[];
   noIndex?: boolean;
+  ogImage?: string;
 }
 
-const { lang, title, description, subPath = '', settings, prices, extraSchema = [], noIndex = false } = Astro.props;
+const {
+  lang,
+  title,
+  description,
+  subPath = '',
+  settings,
+  prices,
+  extraSchema = [],
+  noIndex = false,
+  ogImage = 'https://sto-batumi.ge/img/posters/service-exterior.jpg',
+} = Astro.props;
 const t = getDict(lang);
 const canonicalUrl = 'https://sto-batumi.ge' + getLocalizedPath(lang, subPath);
 const alternates = getAlternateUrls(subPath);
@@ -165,12 +176,13 @@ const brandNames = BRANDS_LIST.map((b) => b.name);
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content="https://sto-batumi.ge/img/logo.png" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={title} />
     <meta property="og:locale" content={t.ogLocale} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="https://sto-batumi.ge/img/logo.png" />
+    <meta name="twitter:image" content={ogImage} />
 
     <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
