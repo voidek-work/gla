@@ -1,9 +1,16 @@
 import { useState } from 'preact/hooks';
 import type { Lang, PriceCategory, PriceItem } from '../../lib/types';
 
+type CalcPriceItem = Pick<
+  PriceItem,
+  'id' | 'category' | 'priceMin' | 'priceMax' | 'priceType' | 'inCalculator'
+> & {
+  name: string | PriceItem['name'];
+};
+
 interface Props {
   lang: Lang;
-  items: PriceItem[];
+  items: CalcPriceItem[];
   hourlyRateGel: number;
   expandedByDefault?: boolean;
   copy: {
@@ -21,12 +28,20 @@ interface Props {
   };
 }
 
-function formatPriceText(item: PriceItem, lang: Lang): string {
+function getItemName(item: CalcPriceItem, lang: Lang): string {
+  return typeof item.name === 'string' ? item.name : item.name[lang];
+}
+
+function formatPriceText(item: CalcPriceItem, lang: Lang): string {
   const fromWord = lang === 'ka' ? 'დან' : lang === 'en' ? 'from ' : 'от ';
   if (item.priceType === 'fixed') return item.priceMin + ' ₾';
   if (item.priceType === 'from') return lang === 'ka' ? item.priceMin + ' ₾-' + fromWord : fromWord + item.priceMin + ' ₾';
   if (item.priceType === 'range') return item.priceMin + '–' + item.priceMax + ' ₾';
-  if (item.priceType === 'per_hour') return lang === 'ka' ? item.priceMin + ' ₾/სთ' : fromWord + item.priceMin + ' ₾/час';
+  if (item.priceType === 'per_hour') {
+    if (lang === 'ka') return item.priceMin + ' ₾/სთ';
+    if (lang === 'en') return fromWord + item.priceMin + ' ₾/hr';
+    return fromWord + item.priceMin + ' ₾/час';
+  }
   return lang === 'ka' ? 'შეთანხმებით' : lang === 'en' ? 'Negotiable' : 'Договорная';
 }
 
@@ -62,7 +77,7 @@ export default function PriceCalculator({ lang, items, hourlyRateGel, expandedBy
         : minTotal + ' – ' + maxTotal + ' ₾';
 
   const handleBookFromCalc = () => {
-    const names = selectedList.map((i) => i.name[lang]).join(', ');
+    const names = selectedList.map((i) => getItemName(i, lang)).join(', ');
     window.dispatchEvent(
       new CustomEvent('gla:open-booking', {
         detail: {
@@ -94,7 +109,7 @@ export default function PriceCalculator({ lang, items, hourlyRateGel, expandedBy
                 <label class={'calc-item' + (checked ? ' checked' : '')} key={item.id}>
                   <span class="calc-item-left">
                     <input type="checkbox" checked={checked} onChange={() => toggleItem(item.id)} />
-                    <span style="font-size: 0.92rem; font-weight: 600;">{item.name[lang]}</span>
+                    <span style="font-size: 0.92rem; font-weight: 600;">{getItemName(item, lang)}</span>
                   </span>
                   <b style="white-space: nowrap; font-size: 0.92rem;">{formatPriceText(item, lang)}</b>
                 </label>
@@ -114,7 +129,7 @@ export default function PriceCalculator({ lang, items, hourlyRateGel, expandedBy
             {selectedList.length > 0 && (
               <ul style="margin: 0 0 18px; padding-left: 18px; font-size: 0.86rem; color: #d0d5df; display: flex; flex-direction: column; gap: 4px;">
                 {selectedList.map((s) => (
-                  <li key={s.id}>{s.name[lang]}</li>
+                  <li key={s.id}>{getItemName(s, lang)}</li>
                 ))}
               </ul>
             )}
@@ -154,7 +169,7 @@ export default function PriceCalculator({ lang, items, hourlyRateGel, expandedBy
                     </h3>
                     {catItems.map((it) => (
                       <div class="price-table-row" key={it.id}>
-                        <span>{it.name[lang]}</span>
+                        <span>{getItemName(it, lang)}</span>
                         <b>{formatPriceText(it, lang)}</b>
                       </div>
                     ))}

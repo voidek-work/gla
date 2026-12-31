@@ -1,6 +1,7 @@
 
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const dotenv = require('dotenv');
 
 // Load environment variables (priority: explicit process.env > backend/.env.deploy > backend/.env)
@@ -29,6 +30,13 @@ const { createPortalProxyMiddleware } = require('./routes/portalProxy');
 // --- App & Middleware Setup ---
 const app = express();
 const port = process.env.PORT || 3000;
+
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 
 fs.mkdirSync(path.join(__dirname, 'public', 'uploads', 'chat'), { recursive: true });
 
@@ -67,12 +75,22 @@ app.use(
 );
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(cookieParser());
+if (!process.env.SESSION_SECRET && process.env.NODE_ENV === 'production') {
+  console.warn('[security] SESSION_SECRET is not set; using ephemeral random secret for this process.');
+}
+const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || 'default-secret',
+    secret: sessionSecret,
     resave: false,
-    saveUninitialized: true,
-    cookie: { maxAge: 60 * 60 * 1000 },
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 60 * 60 * 1000,
+    },
   })
 );
 
@@ -88,15 +106,20 @@ const storage = multer.diskStorage({
   },
 });
 
+const ALLOWED_PROMO_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const fileFilter = (req, file, cb) => {
-  if (file.mimetype === 'image/svg+xml' || file.mimetype === 'image/png') {
+  if (ALLOWED_PROMO_MIMES.has(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Only SVG and PNG files are allowed!'), false);
+    cb(new Error('Only PNG, JPEG, and WebP files are allowed!'), false);
   }
 };
 
-const upload = multer({ storage: storage, fileFilter: fileFilter });
+const upload = multer({
+  storage: storage,
+  fileFilter: fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 // --- Database Connection ---
 const pool = new Pool({
@@ -172,14 +195,41 @@ app.get('/login', (req, res) => {
   res.render('login', { error: null });
 });
 
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 10;
+const loginAttempts = new Map();
+
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
+  const hashA = crypto.createHash('sha256').update(a).digest();
+  const hashB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
 // Handle login
 app.post('/login', (req, res) => {
-  const { username, password } = req.body;
-  if (username === process.env.ADMIN_USERNAME && password === process.env.ADMIN_PASSWORD) {
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+  const now = Date.now();
+  const record = loginAttempts.get(ip);
+  if (record && now - record.firstAt < LOGIN_WINDOW_MS && record.count >= LOGIN_MAX_ATTEMPTS) {
+    return res.status(429).render('login', { error: 'Too many login attempts. Please try again later.' });
+  }
+
+  const { username, password } = req.body || {};
+  const validUser = safeEqual(username, process.env.ADMIN_USERNAME);
+  const validPass = safeEqual(password, process.env.ADMIN_PASSWORD);
+
+  if (validUser && validPass) {
+    loginAttempts.delete(ip);
     req.session.isAuthenticated = true;
     res.redirect('/admin');
   } else {
-    res.render('login', { error: 'Invalid username or password' });
+    if (!record || now - record.firstAt >= LOGIN_WINDOW_MS) {
+      loginAttempts.set(ip, { count: 1, firstAt: now });
+    } else {
+      record.count += 1;
+    }
+    res.status(401).render('login', { error: 'Invalid username or password' });
   }
 });
 

@@ -15,6 +15,16 @@ const lang: Lang = isSupportedLang(Astro.params.lang) ? Astro.params.lang : 'ru'
 const t = getDict(lang);
 const { settings, prices } = await getBuildData();
 
+const calcItems = prices.items.map((item) => ({
+  id: item.id,
+  category: item.category,
+  name: item.name[lang],
+  priceMin: item.priceMin,
+  priceMax: item.priceMax,
+  priceType: item.priceType,
+  inCalculator: item.inCalculator,
+}));
+
 const breadcrumbs = buildBreadcrumbSchema([
   { name: 'Georgia Like Auto', url: 'https://sto-batumi.ge' + getLocalizedPath(lang) },
   { name: t.nav.prices, url: 'https://sto-batumi.ge' + getLocalizedPath(lang, 'prices') },
@@ -45,7 +55,7 @@ const breadcrumbs = buildBreadcrumbSchema([
   <PriceCalculator
     client:load
     lang={lang}
-    items={prices.items}
+    items={calcItems}
     hourlyRateGel={settings.hourlyRateGel}
     expandedByDefault={true}
     copy={t.calculator}

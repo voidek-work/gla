@@ -298,6 +298,10 @@ export const ka = {
     brandsCol: 'მარკები',
     infoCol: 'ინფორმაცია',
     contactsCol: 'კონტაქტები',
+    cvJointLink: 'ყუმბარის შეცვლა',
+    timingChainLink: 'ძრავის ღვედი / ჯაჭვი',
+    brakesLink: 'სამუხრუჭე სისტემა',
+    heaterCoreLink: 'ფეჩის რადიატორი',
     copyright: '© 2026 Georgia Like Auto · ბათუმი, საქართველო',
   },
   seoPages: {

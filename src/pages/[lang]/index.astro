@@ -27,6 +27,34 @@ const rawLang = Astro.params.lang;
 const lang: Lang = isSupportedLang(rawLang) ? rawLang : 'ru';
 const t = getDict(lang);
 const { settings, prices } = await getBuildData();
+
+const calcItems = prices.items.map((item) => ({
+  id: item.id,
+  category: item.category,
+  name: item.name[lang],
+  priceMin: item.priceMin,
+  priceMax: item.priceMax,
+  priceType: item.priceType,
+  inCalculator: item.inCalculator,
+}));
+const symptomPriceIds = new Set(SYMPTOMS.flatMap((s) => s.priceIds));
+const symptomPrices = prices.items
+  .filter((item) => symptomPriceIds.has(item.id))
+  .map((item) => ({
+    id: item.id,
+    name: item.name[lang],
+    priceMin: item.priceMin,
+    priceMax: item.priceMax,
+    priceType: item.priceType,
+  }));
+const localizedSymptoms = SYMPTOMS.map((s) => ({
+  id: s.id,
+  label: s.label[lang],
+  causes: s.causes.map((c) => c[lang]),
+  recommendedDiagnostic: s.recommendedDiagnostic[lang],
+  priceIds: s.priceIds,
+  serviceSlug: s.serviceSlug,
+}));
 ---
 
 <BaseLayout
@@ -37,14 +65,15 @@ const { settings, prices } = await getBuildData();
   settings={settings}
   prices={prices}
   extraSchema={[buildWebSiteSchema(lang)]}
+  preloadHeroPoster={true}
 >
   <HeroVideo lang={lang} settings={settings} />
 
   <SymptomChecker
     client:idle
     lang={lang}
-    symptoms={SYMPTOMS}
-    prices={prices.items}
+    symptoms={localizedSymptoms}
+    prices={symptomPrices}
     copy={t.symptoms}
   />
 
@@ -53,7 +82,7 @@ const { settings, prices } = await getBuildData();
   <PriceCalculator
     client:idle
     lang={lang}
-    items={prices.items}
+    items={calcItems}
     hourlyRateGel={settings.hourlyRateGel}
     copy={t.calculator}
   />

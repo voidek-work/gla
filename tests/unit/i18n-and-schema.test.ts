@@ -26,12 +26,21 @@ describe('i18n dictionaries and URL helpers', () => {
     expect(en.hero.title).toMatch(/[A-Za-z]/);
 
     for (const lang of SUPPORTED_LANGS) {
-      const serialized = JSON.stringify(getDict(lang));
+      const dict = getDict(lang);
+      const serialized = JSON.stringify(dict);
       expect(serialized).not.toContain('\uFFFD');
       expect(serialized).not.toContain('Р§Р');
       expect(serialized).not.toContain('РџР');
       expect(serialized).not.toMatch(/рубл|₽|\bRUB\b/i);
       expect(serialized).not.toMatch(/\bCRM\b|ЦРМ|\.ics|Экосистема|Ecosystem|ეკოსისტემა|\(Demo\)|\bB2B\b/i);
+
+      expect(dict.footer.cvJointLink).toBeTruthy();
+      expect(dict.footer.timingChainLink).toBeTruthy();
+      expect(dict.footer.brakesLink).toBeTruthy();
+      expect(dict.footer.heaterCoreLink).toBeTruthy();
+      if (lang !== 'ru') {
+        expect(JSON.stringify(dict.footer)).not.toMatch(/[А-Яа-яЁё]/);
+      }
     }
   });
 
@@ -60,8 +69,8 @@ describe('JSON-LD schema builders', () => {
     expect(autoRepair.logo).toBe('https://sto-batumi.ge/img/logo.png');
     expect(autoRepair.hasMap).toBe(settings.mapsUrl);
     expect(autoRepair.image).toEqual([
-      'https://sto-batumi.ge/img/posters/service-exterior.jpg',
-      'https://sto-batumi.ge/img/posters/diagnostics-poster.jpg',
+      'https://sto-batumi.ge/img/posters/og-cover.jpg',
+      'https://sto-batumi.ge/img/posters/diagnostics-poster.webp',
       'https://sto-batumi.ge/img/logo.png',
     ]);
     expect(autoRepair.areaServed).toEqual([

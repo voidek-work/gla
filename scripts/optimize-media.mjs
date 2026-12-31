@@ -128,6 +128,7 @@ for (const cfg of SLOTS) {
 let convertedPosters = 0;
 if (fs.existsSync(postersDir)) {
   for (const file of fs.readdirSync(postersDir)) {
+    if (file === 'og-cover.jpg') continue;
     if (!file.endsWith('.jpg') && !file.endsWith('.jpeg') && !file.endsWith('.png')) continue;
     const srcPath = path.join(postersDir, file);
     const webpPath = path.join(postersDir, file.replace(/\.(jpg|jpeg|png)$/i, '.webp'));
@@ -138,7 +139,36 @@ if (fs.existsSync(postersDir)) {
     if (!needsBuild) continue;
 
     console.log('[media:optimize] Converting poster ' + file + ' -> ' + path.basename(webpPath));
-    runFfmpeg(['-i', srcPath, '-q:v', '82', webpPath]);
+    runFfmpeg([
+      '-i',
+      srcPath,
+      '-vf',
+      "scale='min(1600,iw)':-2:flags=lanczos",
+      '-c:v',
+      'libwebp',
+      '-q:v',
+      '82',
+      webpPath,
+    ]);
+    convertedPosters++;
+  }
+
+  const ogSrc = path.join(postersDir, 'service-exterior.jpg');
+  const ogOut = path.join(postersDir, 'og-cover.jpg');
+  const needsOg =
+    fs.existsSync(ogSrc) &&
+    (force || !fs.existsSync(ogOut) || fs.statSync(ogSrc).mtimeMs > fs.statSync(ogOut).mtimeMs);
+  if (needsOg) {
+    console.log('[media:optimize] Generating og-cover.jpg (1200x630)');
+    runFfmpeg([
+      '-i',
+      ogSrc,
+      '-vf',
+      'scale=1200:630:force_original_aspect_ratio=increase,crop=1200:630',
+      '-q:v',
+      '4',
+      ogOut,
+    ]);
     convertedPosters++;
   }
 }

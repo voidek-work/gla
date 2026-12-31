@@ -298,6 +298,10 @@ export const en = {
     brandsCol: 'Car Brands',
     infoCol: 'Information',
     contactsCol: 'Contacts',
+    cvJointLink: 'CV Joint Replacement',
+    timingChainLink: 'Timing Chain & Belt',
+    brakesLink: 'Brake Service',
+    heaterCoreLink: 'Heater Core Repair',
     copyright: '© 2026 Georgia Like Auto · Batumi, Georgia',
   },
   seoPages: {

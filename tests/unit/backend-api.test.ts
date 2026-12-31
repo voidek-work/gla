@@ -519,6 +519,30 @@ describe('Express backend API (CRM_MOCK=true)', () => {
     const resetWhItem = resetJson.items.find((i: any) => i.key === 'CRM_WEBHOOK_SECRET');
     expect(resetWhItem.hasOverride).toBe(false);
   });
+
+  it('sets security headers, rejects invalid login with 401, and flags session cookie HttpOnly + SameSite=Lax', async () => {
+    const badRes = await fetch(BASE_URL + '/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ username: 'admin', password: 'wrong_password' }).toString(),
+      redirect: 'manual',
+    });
+    expect(badRes.status).toBe(401);
+    expect(badRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(badRes.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect(badRes.headers.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=()');
+
+    const okRes = await fetch(BASE_URL + '/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ username: 'admin', password: 'test_admin_pass' }).toString(),
+      redirect: 'manual',
+    });
+    expect(okRes.status).toBe(302);
+    const setCookie = okRes.headers.get('set-cookie') || '';
+    expect(setCookie).toMatch(/HttpOnly/i);
+    expect(setCookie).toMatch(/SameSite=Lax/i);
+  });
 });
 
 describe('portalProxy middleware', () => {

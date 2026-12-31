@@ -298,6 +298,10 @@ export const ru = {
     brandsCol: 'Марки авто',
     infoCol: 'Клиентам',
     contactsCol: 'Контакты',
+    cvJointLink: 'Замена ШРУСа',
+    timingChainLink: 'Замена ГРМ',
+    brakesLink: 'Тормозная система',
+    heaterCoreLink: 'Ремонт печки',
     copyright: '© 2026 Georgia Like Auto · Батуми, Грузия',
   },
   seoPages: {

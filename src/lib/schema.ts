@@ -91,8 +91,8 @@ export function buildAutoRepairSchema(settings: SiteSettings, lang: Lang): Recor
     url: 'https://sto-batumi.ge/' + lang + '/',
     logo: 'https://sto-batumi.ge/img/logo.png',
     image: [
-      'https://sto-batumi.ge/img/posters/service-exterior.jpg',
-      'https://sto-batumi.ge/img/posters/diagnostics-poster.jpg',
+      'https://sto-batumi.ge/img/posters/og-cover.jpg',
+      'https://sto-batumi.ge/img/posters/diagnostics-poster.webp',
       'https://sto-batumi.ge/img/logo.png',
     ],
     telephone: settings.phone,

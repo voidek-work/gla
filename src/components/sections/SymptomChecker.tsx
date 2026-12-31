@@ -1,10 +1,23 @@
 import { useState } from 'preact/hooks';
-import type { Lang, PriceItem, SymptomItem } from '../../lib/types';
+import type { Lang, LocalizedText, PriceItem, SymptomItem } from '../../lib/types';
+
+type SymptomPriceItem = Pick<PriceItem, 'id' | 'priceMin' | 'priceMax' | 'priceType'> & {
+  name: string | LocalizedText;
+};
+
+type SlimSymptomItem = {
+  id: string;
+  label: string | LocalizedText;
+  causes: Array<string | LocalizedText>;
+  recommendedDiagnostic: string | LocalizedText;
+  priceIds: string[];
+  serviceSlug: string;
+};
 
 interface Props {
   lang: Lang;
-  symptoms: SymptomItem[];
-  prices: PriceItem[];
+  symptoms: Array<SymptomItem | SlimSymptomItem>;
+  prices: SymptomPriceItem[];
   copy: {
     eyebrow: string;
     title: string;
@@ -17,12 +30,20 @@ interface Props {
   };
 }
 
-function formatPriceText(item: PriceItem, lang: Lang): string {
+function getText(val: string | LocalizedText, lang: Lang): string {
+  return typeof val === 'string' ? val : val[lang];
+}
+
+function formatPriceText(item: SymptomPriceItem, lang: Lang): string {
   const fromWord = lang === 'ka' ? 'დან' : lang === 'en' ? 'from ' : 'от ';
   if (item.priceType === 'fixed') return item.priceMin + ' ₾';
   if (item.priceType === 'from') return lang === 'ka' ? item.priceMin + ' ₾-' + fromWord : fromWord + item.priceMin + ' ₾';
   if (item.priceType === 'range') return item.priceMin + '–' + item.priceMax + ' ₾';
-  if (item.priceType === 'per_hour') return (lang === 'ka' ? item.priceMin + ' ₾/სთ' : fromWord + item.priceMin + ' ₾/час');
+  if (item.priceType === 'per_hour') {
+    if (lang === 'ka') return item.priceMin + ' ₾/სთ';
+    if (lang === 'en') return fromWord + item.priceMin + ' ₾/hr';
+    return fromWord + item.priceMin + ' ₾/час';
+  }
   return lang === 'ka' ? 'შეთანხმებით' : lang === 'en' ? 'Negotiable' : 'Договорная';
 }
 
@@ -60,7 +81,7 @@ export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) 
     window.dispatchEvent(
       new CustomEvent('gla:open-booking', {
         detail: {
-          symptom: active.label[lang],
+          symptom: getText(active.label, lang),
           serviceIds: active.priceIds.slice(0, 1),
         },
       })
@@ -71,7 +92,7 @@ export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) 
     window.dispatchEvent(
       new CustomEvent('gla:open-chat', {
         detail: {
-          prefillText: active.label[lang] + ' — ',
+          prefillText: getText(active.label, lang) + ' — ',
         },
       })
     );
@@ -98,7 +119,7 @@ export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) 
                 onClick={() => setSelectedId(sym.id)}
               >
                 <span class="symptom-dot" aria-hidden="true" />
-                <span>{sym.label[lang]}</span>
+                <span>{getText(sym.label, lang)}</span>
               </button>
             ))}
           </div>
@@ -106,13 +127,13 @@ export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) 
           <div class="symptom-result">
           <div class="grid-2" style="align-items: start;">
             <div>
-              <h3 style="margin-bottom: 10px;">{active.label[lang]}</h3>
+              <h3 style="margin-bottom: 10px;">{getText(active.label, lang)}</h3>
               <p style="font-size: 0.88rem; font-weight: 700; color: var(--text-muted); margin: 0 0 8px;">
                 {copy.causesTitle}
               </p>
               <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px;">
                 {active.causes.map((c, idx) => (
-                  <li key={idx}>{c[lang]}</li>
+                  <li key={idx}>{getText(c, lang)}</li>
                 ))}
               </ul>
             </div>
@@ -130,10 +151,10 @@ export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) 
                         href={'/' + lang + '/services/' + slug + '/'}
                         style="text-decoration: underline; text-decoration-color: rgba(173,36,36,0.35); text-underline-offset: 3px;"
                       >
-                        {p.name[lang]}
+                        {getText(p.name, lang)}
                       </a>
                     ) : (
-                      <span>{p.name[lang]}</span>
+                      <span>{getText(p.name, lang)}</span>
                     )}
                     <b>{formatPriceText(p, lang)}</b>
                   </div>
@@ -144,7 +165,7 @@ export default function SymptomChecker({ lang, symptoms, prices, copy }: Props) 
 
           <div class="symptom-footer">
             <div class="symptom-rec-box">
-              <strong>{copy.recommendedLabel}</strong> {active.recommendedDiagnostic[lang]}
+              <strong>{copy.recommendedLabel}</strong> {getText(active.recommendedDiagnostic, lang)}
             </div>
             <div class="symptom-actions">
               <button type="button" class="btn btn-primary" onClick={openBookingForSymptom}>
