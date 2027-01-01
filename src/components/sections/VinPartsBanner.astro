@@ -8,7 +8,7 @@ interface Props {
   settings: SiteSettings;
 }
 
-const { lang, settings } = Astro.props;
+const { lang } = Astro.props;
 const t = getDict(lang);
 const vinPreset =
   lang === 'ka'
@@ -47,18 +47,9 @@ const vinPreset =
       </ul>
 
       <div style="display: flex; flex-wrap: wrap; gap: 12px;">
-        <a
-          href={settings.partsSiteUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-primary"
-          data-track="vin_parts_click"
-        >
-          {t.vinParts.ctaSite}
-        </a>
         <button
           type="button"
-          class="btn btn-outline-light"
+          class="btn btn-primary"
           data-open-chat="vin-parts-banner"
           data-chat-prefill={vinPreset}
         >

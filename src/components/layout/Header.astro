@@ -14,6 +14,12 @@ const cleanPhone = settings.phone.replace(/[^+\d]/g, '');
 const portalEnabled = settings.portal?.enabled !== false;
 const portalHref = (settings.portal?.path || '/portal') + '?lang=' + lang;
 const careersEnabled = settings.vacancies?.enabled !== false;
+const vinPreset =
+  lang === 'ka'
+    ? 'გამარჯობა! გთხოვთ შემირჩიოთ ნაწილები VIN კოდით: '
+    : lang === 'en'
+      ? 'Hello! Please help me match spare parts by VIN: '
+      : 'Здравствуйте! Подберите, пожалуйста, запчасти по VIN: ';
 ---
 
 <header class="site-header">
@@ -27,7 +33,7 @@ const careersEnabled = settings.vacancies?.enabled !== false;
       <a href={getLocalizedPath(lang, 'brands')}>{t.nav.brands}</a>
       <a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a>
       <a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a>
-      <a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin}</a>
+      <button type="button" class="nav-chat-link" data-open-chat="header-vin" data-chat-prefill={vinPreset}>{t.nav.partsVin}</button>
       {careersEnabled && <a href={getLocalizedPath(lang, 'careers')}>{t.nav.careers}</a>}
       <a href={getLocalizedPath(lang) + '#contacts'}>{t.nav.contacts}</a>
     </nav>
@@ -96,7 +102,7 @@ const careersEnabled = settings.vacancies?.enabled !== false;
   <a href={getLocalizedPath(lang, 'brands')}>{t.nav.brands}</a>
   <a href={getLocalizedPath(lang, 'prices')}>{t.nav.prices}</a>
   <a href={getLocalizedPath(lang, 'pre-purchase')}>{t.nav.prePurchase}</a>
-  <a href={settings.partsSiteUrl} target="_blank" rel="noopener noreferrer">{t.nav.partsVin}</a>
+  <button type="button" class="nav-chat-link" data-open-chat="mobile-drawer-vin" data-chat-prefill={vinPreset}>{t.nav.partsVin}</button>
   {careersEnabled && <a href={getLocalizedPath(lang, 'careers')}>{t.nav.careers}</a>}
   <a href={getLocalizedPath(lang) + '#contacts'}>{t.nav.contacts}</a>
   {

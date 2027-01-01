@@ -272,14 +272,24 @@ h4 {
   font-weight: 600;
 }
 
-.desktop-nav a {
+.desktop-nav a,
+.desktop-nav .nav-chat-link {
   color: var(--text-on-dark-muted);
   transition: color 0.15s ease;
   white-space: nowrap;
 }
 
+.desktop-nav .nav-chat-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
 .desktop-nav a:hover,
-.desktop-nav a.active {
+.desktop-nav a.active,
+.desktop-nav .nav-chat-link:hover {
   color: #ffffff;
 }
 
@@ -395,12 +405,24 @@ h4 {
   display: flex;
 }
 
-.mobile-drawer a {
+.mobile-drawer a,
+.mobile-drawer .nav-chat-link {
   font-size: 1.05rem;
   font-weight: 700;
   padding: 12px 0;
   border-bottom: 1px solid var(--border-dark);
   color: #ffffff;
+}
+
+.mobile-drawer .nav-chat-link {
+  background: none;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  font-family: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
 }
 
 .mobile-drawer .btn {
@@ -1539,8 +1561,19 @@ h4 {
   font-size: 0.9rem;
 }
 
-.footer-col a:hover {
+.footer-col a:hover,
+.footer-col .footer-link-btn:hover {
   color: #ffffff;
+}
+
+.footer-col .footer-link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
 }
 
 /* Sticky Mobile Bar */
